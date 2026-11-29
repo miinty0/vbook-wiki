@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 11,
+    "version": 12,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.9 - native private dictionary integration (preview)",
+    "description": "v0.0.9.1 - chapter context and WebView bridge probe",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -95,6 +95,11 @@
     "native_pending": {
       "title": "Name từ vBook chờ đồng bộ (chỉ xem)",
       "mode": "database"
+    },
+    "bridgeProbe": {
+      "title": "WebView bridge test (cookie đánh dấu vô danh, 10 phút)",
+      "mode": "toggle",
+      "default": "false"
     }
   },
   "actions": {
@@ -157,6 +162,21 @@
       "name": "Kiểm tra ngữ cảnh truyện",
       "description": "Kiểm tra localBook, chương hiện tại và từ điển Riêng, chỉ đọc.",
       "script": "native_context.js"
+    },
+    "bridge_context": {
+      "name": "Lookup Context",
+      "description": "Xem chương tải gần nhất, ngữ cảnh localBook và mã thử WebView. Không ghi WikiCV.",
+      "script": "bridge_context.js"
+    },
+    "bridge_probe": {
+      "name": "Test Lookup Bridge",
+      "description": "Đặt cookie đánh dấu vô danh trong cookie jar WikiCV để kiểm tra WebView. Không truyền tài khoản hoặc nội dung truyện.",
+      "script": "bridge_probe.js"
+    },
+    "bridge_clear": {
+      "name": "Clear Lookup Bridge",
+      "description": "Xóa mã thử và ngữ cảnh cầu nối đã lưu trong extension.",
+      "script": "bridge_clear.js"
     }
   }
 }
