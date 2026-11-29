@@ -37,3 +37,8 @@ function first(doc,selector){return doc.select(selector).first();}
 function val(doc,selector,attr){var e=first(doc,selector);return e?str(attr?e.attr(attr):e.text()):"";}
 function bookUrl(url){return urlOf(url).split("?")[0].split("/").slice(0,5).join("/");}
 function editKey(url){var k=typeof editToken==="undefined"?"":str(editToken).trim();if(k)return k;var slug=bookUrl(url).split("/").pop();var m=/-([A-Za-z0-9_-]{16})$/.exec(slug);return m?m[1]:"";}
+
+function coverUrl(s){s=str(s);if(/^\/\//.test(s))return "https:"+s;if(/^https?:\/\//i.test(s))return s;return s?BASE+"/"+s.replace(/^\//,""):"";}
+function setting(k,v){return v==null?"":str(v).trim();}
+function readPage(u){var r=fetch(urlOf(u),{headers:readHeaders(u)});if(!r.ok)throw Error("HTTP "+r.status);return r;}
+function readHeaders(u){var h={"Accept":"text/html,application/xhtml+xml,*/*","Accept-Language":"vi","Referer":BASE+"/"};var c=typeof wikicvCookie==="undefined"?"":str(wikicvCookie).trim();if(c)h.Cookie=c;return h;}

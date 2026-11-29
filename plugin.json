@@ -2,18 +2,22 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 6,
+    "version": 7,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.6 - controlled Add Name test",
+    "description": "v0.0.7 - WikiCV reader and name management",
     "locale": "vi_VN",
-    "type": "novel"
+    "type": "novel",
+    "language": "javascript"
   },
   "script": {
     "search": "search.js",
     "detail": "detail.js",
     "toc": "toc.js",
-    "chap": "chap.js"
+    "chap": "chap.js",
+    "home": "home.js",
+    "genre": "genre.js",
+    "page": "page.js"
   },
   "config": {
     "wikicvCookie": {
@@ -22,18 +26,48 @@
       "default": ""
     },
     "probeUrl": {
-      "title": "URL chương cần test (tùy chọn)",
+      "title": "URL truyện/chương (đích quản lý name)",
       "mode": "input",
       "default": ""
     },
     "probeText": {
-      "title": "Cụm tiếng Việt cần tra",
+      "title": "Từ tiếng Việt cần tra (nếu chưa biết chữ Hán)",
       "mode": "input",
-      "default": "Trần Mặc"
+      "default": ""
     },
     "editToken": {
       "title": "Token chế độ Add Name (tùy chọn)",
       "mode": "input",
+      "default": ""
+    },
+    "nameCn": {
+      "title": "Chữ Hán (ưu tiên nếu đã biết)",
+      "mode": "input",
+      "format": "text",
+      "default": ""
+    },
+    "nameVi": {
+      "title": "Name tiếng Việt mới (Add/Edit)",
+      "mode": "input",
+      "format": "text",
+      "default": ""
+    },
+    "nameFolder": {
+      "title": "Bộ name đích: COMMON hoặc INDIV",
+      "mode": "input",
+      "format": "text",
+      "default": "COMMON"
+    },
+    "expectedVi": {
+      "title": "Name tiếng Việt hiện tại (bắt buộc Edit/Delete)",
+      "mode": "input",
+      "format": "text",
+      "default": ""
+    },
+    "confirmDelete": {
+      "title": "Xác nhận Delete: nhập DELETE",
+      "mode": "input",
+      "format": "text",
       "default": ""
     }
   },
@@ -43,10 +77,25 @@
       "description": "Chỉ đọc: mapping, bộ name, từ điển riêng. Không ghi lên WikiCV.",
       "script": "diagnostic.js"
     },
-    "test_add": {
-      "name": "Test Add Name: 陈墨 = Trần Mặc",
-      "description": "GHI THẬT lên Name hợp tác của đúng truyện thử nghiệm. Chỉ thêm lại 陈墨=Trần Mặc nếu chưa tồn tại. Start để xác nhận.",
-      "script": "test_add.js"
+    "preview": {
+      "name": "Tra cứu name",
+      "description": "Chỉ đọc. Kiểm tra chữ Hán, bộ name và giá trị hiện tại.",
+      "script": "preview_name.js"
+    },
+    "add": {
+      "name": "Add Name",
+      "description": "GHI THẬT. Thêm name vào bộ đã chọn; không ghi đè. Start xác nhận.",
+      "script": "add_name.js"
+    },
+    "edit": {
+      "name": "Edit Name",
+      "description": "GHI THẬT. Sửa name nếu giá trị cũ khớp. Start xác nhận.",
+      "script": "edit_name.js"
+    },
+    "delete": {
+      "name": "Delete Name",
+      "description": "GHI THẬT. Xóa đúng name đã xác nhận; cần nhập DELETE. Start xác nhận.",
+      "script": "delete_name.js"
     }
   }
 }

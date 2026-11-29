@@ -14,3 +14,6 @@ Source licenses not verified; do not redistribute third-party source. No credent
 Version 0.0.2: diagnostic logs START/OK/FAIL by stage. No book context is normal from global extension settings.
 
 Version 0.0.5: controlled write action only for the original test book/chapter and the exact pair 陈墨=Trần Mặc in COMMON. Start explicitly authorizes the one add. Requires current lookup and COMMON admin permission, refuses existing names, then re-reads the server list. Cookie jar behavior may retain selected folder; inspect folder settings after test. No general edit/delete or automatic sync.
+
+## v0.0.7
+Use URL of target book/chapter, COMMON or INDIV, Chinese key (preferred) or Vietnamese search text in a chapter, desired Vietnamese name. Edit/Delete require exact current Vietnamese value; Delete also requires DELETE. Run Tra cứu name first, then explicit action Start. No automatic sync. Vietnamese lookup refuses ambiguous or >=20 matches. All writes verify fresh server list. New reader routes are untested on device. The app cookie jar may retain folder selection. No third-party code copied verbatim; routes/selectors researched from Alex.

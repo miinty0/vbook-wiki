@@ -17,3 +17,7 @@
 
 ## 0.0.6
 - Case-insensitive Vietnamese search; controlled add checks the previously verified Chinese key directly instead of requiring the old translation after deletion. Log explicit stop reason. Preserve permission, duplicate and post-verification gates.
+
+## 0.0.7
+- General Add/Edit/Delete and read-only preview, COMMON/INDIV, old value and delete confirmation gates, independent verification.
+- Restore home, genre, listing, search, detail, page and TOC routes based on observed Alex extension contracts; explicit HTML GET requests.
