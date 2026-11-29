@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "name": "WikiCV Plus Experimental",
+    "author": "miinty0",
+    "version": 1,
+    "source": "https://wikicv.org",
+    "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
+    "description": "v0.0.1 - read-only diagnostics",
+    "locale": "vi_VN",
+    "type": "novel"
+  },
+  "script": {
+    "search": "search.js",
+    "detail": "detail.js",
+    "toc": "toc.js",
+    "chap": "chap.js"
+  },
+  "config": {
+    "wikicvCookie": {
+      "title": "Cookie WikiCV (chỉ lưu trên thiết bị)",
+      "mode": "input",
+      "default": ""
+    },
+    "probeUrl": {
+      "title": "URL chương cần test (tùy chọn)",
+      "mode": "input",
+      "default": ""
+    },
+    "probeText": {
+      "title": "Cụm tiếng Việt cần tra",
+      "mode": "input",
+      "default": "Trần Mặc"
+    },
+    "editToken": {
+      "title": "Token chế độ Add Name (tùy chọn)",
+      "mode": "input",
+      "default": ""
+    }
+  },
+  "actions": {
+    "diagnostic": {
+      "name": "Kiểm tra WikiCV Plus",
+      "description": "Chỉ đọc: mapping, bộ name, từ điển riêng. Không ghi lên WikiCV.",
+      "script": "diagnostic.js"
+    }
+  }
+}

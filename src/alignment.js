@@ -1,0 +1,35 @@
+function readAlignment(html){
+    var m=/\balignIndexes\s*=\s*(\[\s*(?:\[\s*\d+\s*,\s*\d+\s*\]\s*,?\s*)*\])/.exec(html);
+    if(!m)return [];
+    var a=JSON.parse(m[1]);
+    for(var i=1;i<a.length;i++)if(a[i][0]<a[i-1][0]||a[i][1]<a[i-1][1])throw Error("Mapping không tăng");
+    return a;
+}
+function chapterRecord(r,url){
+    var html=str(r.text()),d=r.html(),body=first(d,"#bookContentBody");
+    if(!body)throw Error("Không thấy nội dung chương");
+    var t="";
+    body.select("p").forEach(function(p){
+        // Match the site's direct paragraph text; do not count nested markup.
+        t+=str(p.ownText()).trim();
+    });
+    t=t.replace(/Â·/g,"").trim();
+    return {url:url,bookId:variable(html,"bookId")||val(d,"#bookId","value"),chapterId:variable(html,"chapterId"),part:null,text:t,align:readAlignment(html),content:str(body.html())};
+}
+function ranges(rec,word){
+    var out=[],pos=0,at;
+    if(!word)return out;
+    while((at=rec.text.indexOf(word,pos))!==-1&&out.length<20){
+        var a=rec.align,b=null,c=null,end=at+word.length;
+        for(var i=0;i<a.length;i++){if(a[i][0]<=at)b=a[i];else if(a[i][0]>=end){c=a[i];break;}}
+        if(b&&c)out.push({vi:rec.text.slice(b[0],c[0]).trim(),start:b[1],end:c[1],exact:rec.text.slice(b[0],c[0]).trim()===word});
+        pos=end;
+    }
+    return out;
+}
+function saveRecord(rec){
+    try{
+        var info=localBook.getInfo();
+        if(info&&info.id)localDatabase.upsert(str(info.id),"wiki_alignment",rec.url,JSON.stringify(rec));
+    }catch(e){}
+}

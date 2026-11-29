@@ -1,0 +1,3 @@
+# Protocol notes
+
+Read-only first release. GET /book-name-list (bookId); GET /name-list (bookId,id); GET /name/check (bookId, nameCn, nameVi, chapterId, chapterPart if relevant, nameCnStartIndex, nameCnEndIndex, listType). The page exposes alignIndexes in edit mode. Preserve duplicate Vietnamese indices; use last boundary <= selection start and first following boundary >= end. Example [98,30],[98,31],[106,33] yields Chinese [31,33] for Vietnamese [98,106]. Do not infer Chinese by sound. Cookie wkdth_bookEditName enables existing website edit mode for authorized users. Multipart /chapters/part is not implemented. Future writes must check permission, ask confirmation, POST /name then independently re-read server folder. Never log cookie or token.
