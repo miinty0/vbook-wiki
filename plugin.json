@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 7,
+    "version": 8,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.7 - WikiCV reader and name management",
+    "description": "v0.0.7.1 - automatic alignment activation",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -36,7 +36,7 @@
       "default": ""
     },
     "editToken": {
-      "title": "Token chế độ Add Name (tùy chọn)",
+      "title": "Token Add Name (tự nhận diện; để trống)",
       "mode": "input",
       "default": ""
     },
