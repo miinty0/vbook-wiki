@@ -5,7 +5,7 @@ function urlOf(s) {
     if (/^\/(?!\/)/.test(s)) return BASE+s;
     throw Error("URL WikiCV không hợp lệ");
 }
-function request(s, query, token) {
+function request(s, query, token, referer) {
     var u=urlOf(s), h={"Accept-Language":"vi","X-Requested-With":"XMLHttpRequest"};
     var c=typeof wikicvCookie==="undefined"?"":String(wikicvCookie).trim();
     if (token) {
@@ -16,6 +16,14 @@ function request(s, query, token) {
         c+=(c?"; ":"")+"wkdth_bookEditName="+old.slice(-10).join("|");
     }
     if(c) h.Cookie=c;
+    if(referer) h.Referer=urlOf(referer);
+    if(s==="/name/check"){
+        h.Accept="application/json, text/javascript, */*; q=0.01";
+        var pairs=[];
+        for(var k in query)if(Object.prototype.hasOwnProperty.call(query,k)&&query[k]!=null)pairs.push(encodeURIComponent(k)+"="+encodeURIComponent(String(query[k])).replace(/%20/g,"+"));
+        u+="?"+pairs.join("&");
+        return fetch(u,{headers:h});
+    }
     var r=fetch(u,{headers:h,queries:query||{}});
     if(!r.ok) throw Error("HTTP "+r.status);
     return r;
