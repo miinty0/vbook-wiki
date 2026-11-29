@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 5,
+    "version": 6,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.5 - controlled Add Name test",
+    "description": "v0.0.6 - controlled Add Name test",
     "locale": "vi_VN",
     "type": "novel"
   },

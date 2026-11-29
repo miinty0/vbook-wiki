@@ -14,3 +14,6 @@
 
 ## 0.0.5
 - Add explicitly started, fixed-target COMMON Add Name test; preflight, no overwrite, one POST and independent verification. Keep diagnostics read-only.
+
+## 0.0.6
+- Case-insensitive Vietnamese search; controlled add checks the previously verified Chinese key directly instead of requiring the old translation after deletion. Log explicit stop reason. Preserve permission, duplicate and post-verification gates.

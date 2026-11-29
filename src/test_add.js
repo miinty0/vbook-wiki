@@ -18,7 +18,7 @@ function commonHeaders(id,url){
 function execute(){
 var attempted=false;
 try{
-Log.log("WikiCV Plus v0.0.5 | controlled ADD");
+Log.log("WikiCV Plus v0.0.6 | controlled ADD");
 var url=urlOf(typeof probeUrl==="undefined"?"":str(probeUrl).trim());
 var token=editKey(url),rec=chapterRecord(request(url,{},token),url);
 if(rec.bookId!==TEST_BOOK||rec.chapterId!==TEST_CHAPTER)throw Error("Wrong book/chapter: test is restricted to original chapter");
@@ -27,15 +27,19 @@ var before=commonSnapshot(TEST_BOOK);
 Log.log("COMMON before: "+before.rows.length+"; admin: "+before.canEdit);
 if(!before.canEdit)throw Error("No confirmed COMMON admin permission");
 if(findCN(before,CN).length)throw Error("STOP: 陈墨 already exists in COMMON; no POST");
-var rr=ranges(rec,VI),candidate=null;
-for(var i=0;i<rr.length;i++)if(rr[i].exact&&rr[i].start===31&&rr[i].end===33){candidate=rr[i];break;}
-if(!candidate)throw Error("Exact test mapping missing; rerun diagnostics, no POST");
-var h=commonHeaders(TEST_BOOK,url),query={bookId:TEST_BOOK,nameCn:"",nameVi:VI,chapterId:TEST_CHAPTER,nameCnStartIndex:"31",nameCnEndIndex:"33",listType:"1"},pairs=[];
+// The Chinese key was independently confirmed by v0.0.4. Do not require
+// the old Vietnamese rendering to survive deletion of its name entry.
+var rr=ranges(rec,VI);
+Log.log("Case-insensitive candidates: "+JSON.stringify(rr.slice(0,3)));
+var h=commonHeaders(TEST_BOOK,url),query={bookId:TEST_BOOK,nameCn:CN,nameVi:VI,listType:"1"},pairs=[];
+Log.log("Checking known Chinese key directly: "+CN);
 for(var k in query)if(Object.prototype.hasOwnProperty.call(query,k))pairs.push(encodeURIComponent(k)+"="+encodeURIComponent(query[k]).replace(/%20/g,"+"));
 var check=fetch(BASE+"/name/check?"+pairs.join("&"),{headers:h});
+Log.log("name/check HTTP "+check.status);
 if(!check.ok)throw Error("name/check HTTP "+check.status);
 var data=check.json();
-if(!data||data.err!==0||!data.data||data.data.name_cn!==CN||data.data.exists!==false)throw Error("Lookup did not confirm exact missing name; no POST");
+Log.log("Lookup: "+JSON.stringify({err:data&&data.err,cn:data&&data.data&&data.data.name_cn,exists:data&&data.data&&data.data.exists}));
+if(!data||data.err!==0||!data.data||data.data.name_cn!==CN||!(data.data.exists===false||data.data.exists===0))throw Error("Lookup did not confirm exact missing name; no POST");
 Log.log("Preflight verified: "+CN+" = "+VI+" / COMMON / missing");
 var fresh=commonSnapshot(TEST_BOOK);
 if(!fresh.canEdit||findCN(fresh,CN).length)throw Error("State changed before POST; stopped");
@@ -53,5 +57,5 @@ Log.log("VERIFY: "+JSON.stringify(match));
 if(match.length===1&&match[0].vi===VI&&apiOK)return Response.success("VERIFIED: 陈墨 = Trần Mặc in COMMON");
 if(match.length===1&&match[0].vi===VI)return Response.error("Name present after POST but API success not confirmed. Do not retry.");
 return Response.error("POST attempted; verify failed. Check WikiCV manually before retry.");
-}catch(e){return Response.error((attempted?"POST attempted; check WikiCV before retry. ":"No POST. ")+str(e.message||e));}
+}catch(e){var msg=(attempted?"POST attempted; check WikiCV before retry. ":"No POST. ")+str(e.message||e);Log.log("STOP: "+msg);return Response.error(msg);}
 }

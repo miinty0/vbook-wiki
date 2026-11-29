@@ -24,10 +24,12 @@ function chapterRecord(r,url){
 function ranges(rec,word){
     var out=[],pos=0,at;
     if(!word)return out;
-    while((at=rec.text.indexOf(word,pos))!==-1&&out.length<20){
+    var hay=rec.text.toLowerCase(),needle=word.toLowerCase();
+    if(hay.length!==rec.text.length||needle.length!==word.length)return out;
+    while((at=hay.indexOf(needle,pos))!==-1&&out.length<20){
         var a=rec.align,b=null,c=null,end=at+word.length;
         for(var i=0;i<a.length;i++){if(a[i][0]<=at)b=a[i];else if(a[i][0]>=end){c=a[i];break;}}
-        if(b&&c)out.push({vi:rec.text.slice(b[0],c[0]).trim(),start:b[1],end:c[1],exact:rec.text.slice(b[0],c[0]).trim()===word});
+        if(b&&c)out.push({vi:rec.text.slice(b[0],c[0]).trim(),start:b[1],end:c[1],exact:rec.text.slice(b[0],c[0]).trim().toLowerCase()===needle});
         pos=end;
     }
     return out;
