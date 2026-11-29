@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 10,
+    "version": 11,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.8.1 - explicit name write destination",
+    "description": "v0.0.9 - native private dictionary integration (preview)",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -91,6 +91,10 @@
     "wiki_names": {
       "title": "Danh sách name đã tải (theo truyện)",
       "mode": "database"
+    },
+    "native_pending": {
+      "title": "Name từ vBook chờ đồng bộ (chỉ xem)",
+      "mode": "database"
     }
   },
   "actions": {
@@ -138,6 +142,21 @@
       "name": "Reset Name Selection",
       "description": "Bỏ cấu hình riêng của extension cho truyện này, trở về cookie gốc.",
       "script": "reset_names.js"
+    },
+    "native_baseline": {
+      "name": "Bắt đầu theo dõi Sửa từ",
+      "description": "Mở từ truyện. Lưu mốc từ điển Riêng hiện tại và chương đang đọc trước khi dùng Sửa.",
+      "script": "native_baseline.js"
+    },
+    "native_preview": {
+      "name": "Kiểm tra name đã sửa",
+      "description": "Đọc thay đổi từ Sửa → Riêng, tìm chữ Hán trong chương đã ghi nhận, xem trước đồng bộ. Không ghi lên WikiCV.",
+      "script": "native_preview.js"
+    },
+    "native_context": {
+      "name": "Kiểm tra ngữ cảnh truyện",
+      "description": "Kiểm tra localBook, chương hiện tại và từ điển Riêng, chỉ đọc.",
+      "script": "native_context.js"
     }
   }
 }
