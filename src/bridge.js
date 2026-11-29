@@ -36,7 +36,7 @@ function bridgeRemember(rec){
 }
 function bridgeAction(mode){
 try{
-    Log.log("WikiCV Plus v0.0.9.1 | "+mode);
+    Log.log("WikiCV Plus v0.0.9.2 | "+mode);
     if(mode==="clear"){
         localStorage.removeItem(BRIDGE_KEY);localStorage.removeItem(BRIDGE_MARK);
         localCookie.setCookie(BRIDGE_COOKIE+"=; path=/; max-age=0; Secure; SameSite=Lax");
@@ -44,7 +44,7 @@ try{
         return Response.success("Đã xóa ngữ cảnh và marker phía extension");
     }
     var ctx=bridgeRead(BRIDGE_KEY);
-    Log.log("Last fetched chapter: "+JSON.stringify(ctx));
+    Log.log("Last fetched chapter: "+JSON.stringify(ctx));var err=localStorage.getItem("native_watch_last_error");if(err)Log.log("Last watch error: "+str(err));
     if(!ctx)Log.log("Chưa có ngữ cảnh: cần tải chương mới, không chỉ mở chương cache.");
     var p=mode==="probe"?bridgeSetProbe():bridgeRead(BRIDGE_MARK);
     if(p){
