@@ -1,7 +1,9 @@
 function readAlignment(html){
     var m=/\balignIndexes\s*=\s*(\[\s*(?:\[\s*\d+\s*,\s*\d+\s*\]\s*,?\s*)*\])/.exec(html);
     if(!m)return [];
-    var a=JSON.parse(m[1]);
+    // Only parse validated numeric pairs, never execute page scripts.
+    var a=[],pair=/\[\s*(\d+)\s*,\s*(\d+)\s*\]/g,p;
+    while((p=pair.exec(m[1]))!==null)a.push([Number(p[1]),Number(p[2])]);
     for(var i=1;i<a.length;i++)if(a[i][0]<a[i-1][0]||a[i][1]<a[i-1][1])throw Error("Mapping không tăng");
     return a;
 }
