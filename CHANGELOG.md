@@ -11,3 +11,6 @@
 
 ## 0.0.4
 - Match captured browser GET /name/check: omit null chapterPart, retain empty nameCn, encode spaces as +, send chapter Referer and JSON Accept. Log HTTP status. No writes.
+
+## 0.0.5
+- Add explicitly started, fixed-target COMMON Add Name test; preflight, no overwrite, one POST and independent verification. Keep diagnostics read-only.

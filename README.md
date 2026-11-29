@@ -12,3 +12,5 @@ References (protocol observations, independently written implementation):
 Source licenses not verified; do not redistribute third-party source. No credentials in repo.
 
 Version 0.0.2: diagnostic logs START/OK/FAIL by stage. No book context is normal from global extension settings.
+
+Version 0.0.5: controlled write action only for the original test book/chapter and the exact pair 陈墨=Trần Mặc in COMMON. Start explicitly authorizes the one add. Requires current lookup and COMMON admin permission, refuses existing names, then re-reads the server list. Cookie jar behavior may retain selected folder; inspect folder settings after test. No general edit/delete or automatic sync.

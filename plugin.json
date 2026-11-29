@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 4,
+    "version": 5,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.4 - read-only diagnostics",
+    "description": "v0.0.5 - controlled Add Name test",
     "locale": "vi_VN",
     "type": "novel"
   },
@@ -42,6 +42,11 @@
       "name": "Kiểm tra WikiCV Plus",
       "description": "Chỉ đọc: mapping, bộ name, từ điển riêng. Không ghi lên WikiCV.",
       "script": "diagnostic.js"
+    },
+    "test_add": {
+      "name": "Test Add Name: 陈墨 = Trần Mặc",
+      "description": "GHI THẬT lên Name hợp tác của đúng truyện thử nghiệm. Chỉ thêm lại 陈墨=Trần Mặc nếu chưa tồn tại. Start để xác nhận.",
+      "script": "test_add.js"
     }
   }
 }
