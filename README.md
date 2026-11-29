@@ -10,3 +10,5 @@ References (protocol observations, independently written implementation):
 - https://github.com/kychitoge/vbook-ext/blob/main/docs/extension-api.md
 
 Source licenses not verified; do not redistribute third-party source. No credentials in repo.
+
+Version 0.0.2: diagnostic logs START/OK/FAIL by stage. No book context is normal from global extension settings.

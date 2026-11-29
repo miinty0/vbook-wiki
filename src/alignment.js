@@ -6,15 +6,18 @@ function readAlignment(html){
     return a;
 }
 function chapterRecord(r,url){
-    var html=str(r.text()),d=r.html(),body=first(d,"#bookContentBody");
+    var html=str(r.text()),d=Html.parse(html),body=first(d,"#bookContentBody");
     if(!body)throw Error("Không thấy nội dung chương");
+    var content=str(body.html());
+    if(!content)throw Error("Nội dung chương rỗng");
     var t="";
     body.select("p").forEach(function(p){
         // Match the site's direct paragraph text; do not count nested markup.
-        t+=str(p.ownText()).trim();
+        p.select("*").remove();
+        t+=str(p.text()).trim();
     });
     t=t.replace(/Â·/g,"").trim();
-    return {url:url,bookId:variable(html,"bookId")||val(d,"#bookId","value"),chapterId:variable(html,"chapterId"),part:null,text:t,align:readAlignment(html),content:str(body.html())};
+    return {url:url,bookId:variable(html,"bookId")||val(d,"#bookId","value"),chapterId:variable(html,"chapterId"),part:null,text:t,align:readAlignment(html),content:content};
 }
 function ranges(rec,word){
     var out=[],pos=0,at;
@@ -30,6 +33,7 @@ function ranges(rec,word){
 function saveRecord(rec){
     try{
         var info=localBook.getInfo();
-        if(info&&info.id)localDatabase.upsert(str(info.id),"wiki_alignment",rec.url,JSON.stringify(rec));
-    }catch(e){}
+        if(info&&info.id)return localDatabase.upsert(str(info.id),"wiki_alignment",rec.url,JSON.stringify(rec));
+        return false;
+    }catch(e){return false;}
 }
