@@ -4,7 +4,7 @@ load("names.js");
 function execute(){
 var info=null,rec=null,url="",token="",fail=0;
 function step(label,fn){Log.log("START "+label);try{var x=fn();Log.log("OK "+label);return x;}catch(e){fail++;Log.log("FAIL "+label+": "+str(e.message||e));return null;}}
-Log.log("WikiCV Plus v0.0.7.1");
+Log.log("WikiCV Plus v0.0.8");
 step("localBook",function(){info=localBook.getInfo();Log.log("Book context: "+!!info);if(info)Log.log("Names: "+JSON.stringify(localBook.getNames()||{}));});
 step("URL",function(){url=typeof probeUrl==="undefined"?"":str(probeUrl).trim();if(!url&&info){var toc=localBook.getTableOfContent(),idx=Number(info.lastReadChapterIndex)||0;if(toc[idx])url=str(toc[idx].path);}if(!url)throw Error("Nhập URL chương");url=urlOf(url);token=editKey(url);Log.log("Edit token available: "+!!token);});
 var raw=null,doc=null;

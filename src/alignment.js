@@ -42,14 +42,14 @@ function saveRecord(rec){
     }catch(e){return false;}
 }
 
-function mappingPage(url,raw,token){
+function mappingPage(url,raw,token,selectedCookie){
     var a=readAlignment(raw),key=discoverEditKey(raw);
     Log.log("Initial mapping: "+a.length+"; Add Name button token: "+!!key);
     if(key)token=key;
     if(a.length)return {raw:raw,token:token};
     if(!/\/truyen\/[^/]+\/[^/?#]+/.test(url))throw Error("URL không phải chương");
     if(!token)throw Error("Không thấy token Add Name trong HTML chương");
-    raw=str(request(url,{},token,url).text());
+    raw=str(request(url,{},token,url,selectedCookie).text());
     a=readAlignment(raw);
     Log.log("Mapping after activation: "+a.length);
     if(!a.length)throw Error("Server không trả alignIndexes sau khi bật Add Name");

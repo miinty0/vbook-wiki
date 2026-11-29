@@ -19,7 +19,7 @@ function checkedName(id,cn,vi,lt,h,extra){var q={bookId:id,nameCn:cn,nameVi:vi,l
 function runName(mode){
 var attempted=false;
 try{
-Log.log("WikiCV Plus v0.0.7.1 | "+mode);
+Log.log("WikiCV Plus v0.0.8 | "+mode);
 var url=typeof probeUrl==="undefined"?"":str(probeUrl).trim();
 if(!url){var info=localBook.getInfo();if(info)url=str(info.path);}
 if(!url)throw Error("Nhập URL truyện hoặc chương");url=urlOf(url);
@@ -28,12 +28,14 @@ var cn=typeof nameCn==="undefined"?"":str(nameCn).trim(),vi=typeof nameVi==="und
 if((mode==="add"||mode==="edit")&&!vi)throw Error("Nhập name tiếng Việt mới");
 if((mode==="edit"||mode==="delete")&&!old)throw Error("Nhập name tiếng Việt hiện tại để tránh sửa nhầm");
 if(mode==="delete"&&(typeof confirmDelete==="undefined"||str(confirmDelete).trim()!=="DELETE"))throw Error("Nhập DELETE để xác nhận");
-var token=editKey(url),raw=str(request(url,{},token).text()),doc=Html.parse(raw),id=variable(raw,"bookId")||val(doc,"#bookId","value");
+var token=editKey(url),readerC=readerCookie(url,configuredCookie()),raw=str(request(url,{},token,url,readerC).text()),doc=Html.parse(raw),id=variable(raw,"bookId")||val(doc,"#bookId","value");
 if(!/^[a-f0-9]{24}$/i.test(id))throw Error("Không xác định bookId");
+rememberBookId(url,id);
+var desired=readerCookie(url,configuredCookie());if(!cn&&desired!==readerC){raw=str(request(url,{},token,url,desired).text());readerC=desired;}
 var h=targetHeaders(id,folder,url),lt=folder==="INDIV"?"3":"1",s=snapshot(id,folder,h);
 Log.log("Book: "+id+" | Folder: "+folder+" | Count: "+s.rows.length+" | Can edit: "+s.canEdit);
 if(!cn){if(!word)throw Error("Nhập chữ Hán hoặc từ tiếng Việt");
-var mapped=mappingPage(url,raw,token);raw=mapped.raw;token=mapped.token;
+var mapped=mappingPage(url,raw,token,readerC);raw=mapped.raw;token=mapped.token;
 if(token)h.Cookie=withEditCookie(h.Cookie,token);
 var rec=chapterRecord({text:function(){return raw;}},url),rr=ranges(rec,word);
 Log.log("Mapping count: "+rec.align.length+"; chapterId: "+!!rec.chapterId+"; candidates: "+JSON.stringify(rr));
@@ -41,7 +43,7 @@ if(rec.bookId!==id)throw Error("Book ID changed");
 if(!rec.chapterId)throw Error("Thiếu chapterId");
 if(!rr.length)throw Error("Có mapping nhưng không tìm thấy cụm tiếng Việt trong chương");
 if(rr.length>=20)throw Error("Có >=20 vị trí; nhập chữ Hán để tránh chọn nhầm");
-var keys={};for(var i=0;i<rr.length;i++){if(!rr[i].exact)throw Error("Vùng chọn không khớp ranh giới; nhập chữ Hán");var a=checkedName(id,"",rr[i].vi,lt,h,{chapterId:rec.chapterId,start:rr[i].start,end:rr[i].end});if(!a.name_cn)throw Error("Không xác định chữ Hán");keys[a.name_cn]=true;}
+var keys={};for(var i=0;i<rr.length;i++){if(!rr[i].exact)throw Error("Vùng chọn không khớp ranh giới; nhập chữ Hán");var mh=targetHeaders(id,folder,url);mh.Cookie=withEditCookie(readerC,token);var a=checkedName(id,"",rr[i].vi,lt,mh,{chapterId:rec.chapterId,start:rr[i].start,end:rr[i].end});if(!a.name_cn)throw Error("Không xác định chữ Hán");keys[a.name_cn]=true;}
 var choices=Object.keys(keys);Log.log("CN candidates: "+JSON.stringify(choices));if(choices.length!==1)throw Error("Nhiều chữ Hán; nhập đúng chữ Hán");cn=choices[0];
 }
 var hits=matches(s,cn);if(hits.length>1)throw Error("Trùng chữ Hán trong bộ name; dừng");

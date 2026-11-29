@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 8,
+    "version": 9,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.7.1 - automatic alignment activation",
+    "description": "v0.0.8 - Get Names and Select Names",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -69,6 +69,28 @@
       "mode": "input",
       "format": "text",
       "default": ""
+    },
+    "viewFolder": {
+      "title": "Get Names: ID bộ name hoặc ALL",
+      "mode": "input",
+      "format": "text",
+      "default": "ALL"
+    },
+    "nameFilter": {
+      "title": "Get Names: lọc chữ Hán / tiếng Việt (tùy chọn)",
+      "mode": "input",
+      "format": "text",
+      "default": ""
+    },
+    "selectedFolders": {
+      "title": "Select Names: ID theo thứ tự, cách nhau bằng dấu phẩy",
+      "mode": "input",
+      "format": "text",
+      "default": ""
+    },
+    "wiki_names": {
+      "title": "Danh sách name đã tải (theo truyện)",
+      "mode": "database"
     }
   },
   "actions": {
@@ -96,6 +118,26 @@
       "name": "Delete Name",
       "description": "GHI THẬT. Xóa đúng name đã xác nhận; cần nhập DELETE. Start xác nhận.",
       "script": "delete_name.js"
+    },
+    "get_folders": {
+      "name": "Get Name Folders",
+      "description": "Xem các bộ name, ID, số lượng và thứ tự đang áp dụng.",
+      "script": "get_folders.js"
+    },
+    "get_names": {
+      "name": "Get Names",
+      "description": "Tải danh sách name từ một bộ hoặc ALL; lưu bản sao local và ghi log theo bộ lọc.",
+      "script": "get_names.js"
+    },
+    "select_names": {
+      "name": "Select Names",
+      "description": "Lưu tối đa 3 ID theo đúng thứ tự đã nhập cho truyện đích. Start xác nhận. Không thay đổi name trên server.",
+      "script": "select_names.js"
+    },
+    "reset_names": {
+      "name": "Reset Name Selection",
+      "description": "Bỏ cấu hình riêng của extension cho truyện này, trở về cookie gốc.",
+      "script": "reset_names.js"
     }
   }
 }
