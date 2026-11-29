@@ -19,7 +19,7 @@ function checkedName(id,cn,vi,lt,h,extra){var q={bookId:id,nameCn:cn,nameVi:vi,l
 function runName(mode){
 var attempted=false;
 try{
-Log.log("WikiCV Plus v0.0.8 | "+mode);
+Log.log("WikiCV Plus v0.0.8.1 | "+mode);
 var url=typeof probeUrl==="undefined"?"":str(probeUrl).trim();
 if(!url){var info=localBook.getInfo();if(info)url=str(info.path);}
 if(!url)throw Error("Nhập URL truyện hoặc chương");url=urlOf(url);
@@ -32,7 +32,11 @@ var token=editKey(url),readerC=readerCookie(url,configuredCookie()),raw=str(requ
 if(!/^[a-f0-9]{24}$/i.test(id))throw Error("Không xác định bookId");
 rememberBookId(url,id);
 var desired=readerCookie(url,configuredCookie());if(!cn&&desired!==readerC){raw=str(request(url,{},token,url,desired).text());readerC=desired;}
-var h=targetHeaders(id,folder,url),lt=folder==="INDIV"?"3":"1",s=snapshot(id,folder,h);
+var h=targetHeaders(id,folder,url),lt=folder==="INDIV"?"3":"1";
+token=discoverEditKey(raw)||token;
+if(token)h.Cookie=withEditCookie(h.Cookie,token);
+var s=snapshot(id,folder,h);
+Log.log("Write destination: "+folder+" | listType="+lt);
 Log.log("Book: "+id+" | Folder: "+folder+" | Count: "+s.rows.length+" | Can edit: "+s.canEdit);
 if(!cn){if(!word)throw Error("Nhập chữ Hán hoặc từ tiếng Việt");
 var mapped=mappingPage(url,raw,token,readerC);raw=mapped.raw;token=mapped.token;
@@ -57,13 +61,24 @@ if(mode!=="add"&&(!hits.length||!yes(check.exists)||hits[0].vi!==old))throw Erro
 if(mode==="edit"&&vi===old)throw Error("Name mới giống name cũ");
 if(mode!=="add"&&hits[0].lt&&hits[0].lt!==lt)throw Error("listType không khớp bộ name");
 var fresh=snapshot(id,folder,h);if(!fresh.canEdit||JSON.stringify(matches(fresh,cn))!==JSON.stringify(hits))throw Error("Dữ liệu đã thay đổi; dừng");
-var body={submit:mode==="delete"?"del":mode,bookId:id,nameCn:cn,nameVi:mode==="delete"?old:vi};
-if(mode!=="add"){body.nameCv=str(check.name_cv);body.namePy=str(check.name_py);body.listType=lt;}
+var other=folder==="COMMON"?"INDIV":"COMMON",otherH=targetHeaders(id,other,url);
+if(token)otherH.Cookie=withEditCookie(otherH.Cookie,token);
+var otherBefore=snapshot(id,other,otherH),otherHits=matches(otherBefore,cn);
+Log.log("BEFORE "+folder+": "+JSON.stringify(hits)+" | "+other+": "+JSON.stringify(otherHits));
+// Native WikiCV form uses the same fields for add, edit and delete.
+// Always specify listType, particularly INDIV=3, independently of reader selection.
+var body={bookId:id,nameCn:cn,nameCv:str(check.name_cv),namePy:str(check.name_py),nameVi:mode==="delete"?old:vi,submit:mode==="delete"?"del":mode,listType:lt};
+if(mode==="add"&&(!body.nameCv||!body.namePy))throw Error("Thiếu nameCv/namePy từ name/check; không gửi POST");
 h["Content-Type"]="application/x-www-form-urlencoded; charset=UTF-8";h.Origin=BASE;
-Log.log("POST "+mode+": "+cn+" | "+old+" -> "+(mode==="delete"?"[DELETE]":vi));
+Log.log("POST "+mode+" | target="+folder+" | listType="+lt+": "+cn+" | "+old+" -> "+(mode==="delete"?"[DELETE]":vi));
 attempted=true;var p=fetch(BASE+"/name",{method:"POST",headers:h,body:form(body)});Log.log("POST HTTP "+p.status);var ok=false;if(p.ok)try{var j=p.json();ok=j&&j.err===0;Log.log("POST API err: "+(j?j.err:"empty"));}catch(e){}
 var after=snapshot(id,folder,h),found=matches(after,cn),verified=mode==="delete"?found.length===0:found.length===1&&found[0].vi===vi;
-Log.log("VERIFY: "+JSON.stringify(found));if(ok&&verified)return Response.success("VERIFIED "+mode+": "+cn);
-throw Error("Không xác nhận được cả API và kết quả. Kiểm tra website trước khi thử lại.");
+var otherAfter=snapshot(id,other,otherH),otherFound=matches(otherAfter,cn);
+var unchanged=JSON.stringify(otherFound)===JSON.stringify(otherHits);
+Log.log("VERIFY "+folder+": "+JSON.stringify(found));
+Log.log("VERIFY "+other+": "+JSON.stringify(otherFound)+" | unchanged="+unchanged);
+if(!unchanged)throw Error("CẢNH BÁO: bộ name ngoài đích đã thay đổi. Không tự sửa/xóa hoặc retry.");
+if(ok&&verified)return Response.success("VERIFIED "+mode+" "+folder+": "+cn);
+throw Error("Không xác nhận được cả API và kết quả đúng bộ name. Kiểm tra website trước khi thử lại.");
 }catch(e){var msg=(attempted?"POST đã gửi; kiểm tra WikiCV trước khi retry. ":"Chưa gửi POST. ")+str(e.message||e);Log.log("STOP: "+msg);return Response.error(msg);}
 }

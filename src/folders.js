@@ -35,7 +35,7 @@ function nameRows(t,id,c){
 }
 function selectionAction(mode){
 try{
-Log.log("WikiCV Plus v0.0.8 | "+mode);
+Log.log("WikiCV Plus v0.0.8.1 | "+mode);
 var t=folderTarget(),original=configuredCookie(),current=readSelection(t.id),c=current?withFolderCookie(original,t.id,current):original,fs=folderList(t,c);
 Log.log("Book: "+t.id);
 if(mode==="folders"){fs.forEach(function(x){Log.log(x.id+" | "+x.label+" | "+(x.count===null?"?":x.count)+" name");});Log.log("Saved selection: "+JSON.stringify(current));Log.log("Applied order: "+JSON.stringify(actualOrder(t,fs,c)));return Response.success("Đã tải "+fs.length+" bộ name");}

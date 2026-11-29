@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 9,
+    "version": 10,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.8 - Get Names and Select Names",
+    "description": "v0.0.8.1 - explicit name write destination",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -53,7 +53,7 @@
       "default": ""
     },
     "nameFolder": {
-      "title": "Bộ name đích: COMMON hoặc INDIV",
+      "title": "Add/Edit/Delete: bộ name ĐÍCH (COMMON hoặc INDIV)",
       "mode": "input",
       "format": "text",
       "default": "COMMON"
@@ -77,13 +77,13 @@
       "default": "ALL"
     },
     "nameFilter": {
-      "title": "Get Names: lọc chữ Hán / tiếng Việt (tùy chọn)",
+      "title": "Get Names: lọc chữ Hán / tiếng Việt rồi chạy Get Names",
       "mode": "input",
       "format": "text",
       "default": ""
     },
     "selectedFolders": {
-      "title": "Select Names: ID theo thứ tự, cách nhau bằng dấu phẩy",
+      "title": "Select Names: bộ name để ĐỌC, ID theo thứ tự, cách nhau bằng dấu phẩy",
       "mode": "input",
       "format": "text",
       "default": ""
