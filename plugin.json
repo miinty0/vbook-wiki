@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 20,
+    "version": 21,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.9.9 - native @delete name command",
+    "description": "v0.0.10.0 - localBook full API inventory and isolated name probe",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -227,6 +227,16 @@
       "name": "Search Debug",
       "description": "Kiểm tra HTTP, số book-item, selector, link bị loại và đối chiếu request cũ nếu không có kết quả. Không ghi WikiCV.",
       "script": "search_debug.js"
+    },
+    "local_name_api_debug": {
+      "name": "Local Name API Debug",
+      "description": "Chỉ đọc: liệt kê toàn bộ field/method localBook và prototype; xem báo cáo test. Nếu không có book context, bật kiểm tra một lần ở chương đang đọc.",
+      "script": "local_name_api_debug.js"
+    },
+    "local_name_api_test": {
+      "name": "Local Name API Test (write local)",
+      "description": "THỬ GHI LOCAL: tạo một rule ngẫu nhiên không đụng name hiện có, thử chuỗi rỗng/null. Có thể còn rule thử. Không POST WikiCV.",
+      "script": "local_name_api_test.js"
     }
   }
 }
