@@ -43,9 +43,10 @@ function lnpInventory(obj){
     return out;
 }
 function lnpPrint(report){
-    Log.log("LOCAL NAME API DEBUG v0.0.10.1");
+    Log.log("LOCAL NAME API DEBUG v0.0.10.2");
     if(!report){Log.log("No report");return;}
-    Log.log("REPORT "+JSON.stringify({at:report.at,mode:report.mode,bookContext:report.bookContext,error:report.error}));
+    Log.log("REPORT "+JSON.stringify({at:report.at,mode:report.mode,bookContext:report.bookContext,localId:report.localId,bookName:report.bookName,error:report.error}));
+    if(report.test){Log.log("TEST KEY "+report.test.key);report.test.steps.forEach(function(x){Log.log("TEST "+JSON.stringify(x));});Log.log("TEST FINAL "+JSON.stringify(report.test.final));}
     if(report.inventory){
         var a=report.inventory;
         Log.log("ALL NAMES "+JSON.stringify(a.allNames));
@@ -57,7 +58,7 @@ function lnpPrint(report){
         a.known.forEach(function(x){Log.log("KNOWN "+JSON.stringify(x));});
         a.errors.forEach(function(e){Log.log("ENUM ERROR "+e);});
     }
-    if(report.test){Log.log("TEST KEY "+report.test.key);report.test.steps.forEach(function(x){Log.log("TEST "+JSON.stringify(x));});Log.log("TEST FINAL "+JSON.stringify(report.test.final));}
+
 }
 function lnpTest(){
     var steps=[],key="",dict;
@@ -86,6 +87,8 @@ function lnpTest(){
 function lnpRun(mode){
     var info=lnpInfo(),report={at:Date.now(),mode:mode,bookContext:!!info};
     if(!info){report.error="No book context";return report;}
+    report.localId=String(info.id);
+    report.bookName=typeof info.name==="string"?info.name:info.name&&typeof info.name.raw==="string"?info.name.raw:"";
     try{report.inventory=lnpInventory(localBook);}catch(e){report.error=lnpError(e);}
     if(mode==="test"){try{report.test=lnpTest();}catch(e){report.error=lnpError(e);}}
     lnpStore(mode==="test"?LNP_TEST:LNP_REPORT,report);return report;
@@ -102,20 +105,31 @@ function lnpAction(mode){
             if(old)lnpPrint(old);
             if(test)lnpPrint(test);
             if(pending){Log.log("PENDING "+pending.mode+" | expires="+pending.expires);return Response.success("Đang chờ tải chương qua WikiCV Plus. Mở chương chưa cache rồi quay lại Debug.");}
-            if(old||test)return Response.success("Đã có báo cáo. Xem log; dùng Reset Local Name API Debug nếu muốn thu thập lại.");
+            if(old&&old.inventory&&old.localId)return Response.success("Đã có báo cáo. Xem log; dùng Reset Local Name API Debug nếu muốn thu thập lại.");
+            // v0.0.10.1 reports omitted localId; refresh once automatically rather than blocking test.
+            if(old&&!old.localId)Log.log("OLD REPORT: cần thu thập lại một lần để lưu ID truyện.");
             if(lnpInfo()){var r=lnpRun("read");lnpPrint(r);return Response.success("Đã thu thập API; xem log.");}
             lnpStore(LNP_REQUEST,{mode:"read",anyBook:true,expires:Date.now()+1800000});
             Log.log("ARMED read | ANY WikiCV Plus chapter with localBook | expires in 30 minutes");
             return Response.success("Đã bật chờ debug. Thoát cài đặt, mở một chương chưa tải của bất kỳ truyện WikiCV Plus nào, rồi quay lại Debug.");
         }
         if(mode!=="test")throw Error("Unknown probe mode");
+        if(pending){Log.log("PENDING "+pending.mode);return Response.success("Đang chờ yêu cầu trước. Mở chương phù hợp hoặc Reset để hủy.");}
         var info=lnpInfo();
-        if(info){var r=lnpRun("test");lnpPrint(r);return Response.success("Đã test local; xem log.");}
-        var ctx=bridgeRead(BRIDGE_KEY);
-        if(!ctx||!ctx.localId||ctx.readerMatches!==true||!ctx.url)return Response.success("Chưa xác định đúng truyện/chương để thử ghi. Chạy Debug trước, sau đó tải chương đang đọc để xác nhận ngữ cảnh.");
-        lnpStore(LNP_REQUEST,{mode:"test",localId:ctx.localId,bookId:ctx.bookId,url:ctx.url,expires:Date.now()+600000});
-        Log.log("ARMED test | next matching reader chapter | expires in 10 minutes");
-        return Response.success("Tải lại đúng chương đang đọc trong 10 phút, rồi mở Debug xem kết quả.");
+        if(!old||!old.inventory||!old.localId){
+            // Old inventory cannot prove which book was used. Arm read only, never a write.
+            if(info){old=lnpRun("read");lnpPrint(old);}
+            else {
+                lnpStore(LNP_REQUEST,{mode:"read",anyBook:true,expires:Date.now()+1800000});
+                Log.log("ARMED read | refresh old report with book ID");
+                return Response.success("Báo cáo cũ chưa lưu ID truyện. Đã bật Debug chỉ đọc; mở chương mới của truyện muốn test, rồi chạy Test lần nữa.");
+            }
+        }
+        if(!old||!old.inventory||!old.localId)throw Error("Chưa có ID truyện từ Debug thành công");
+        if(info&&String(info.id)===old.localId){var r=lnpRun("test");lnpPrint(r);return Response.success("Đã test local; xem log.");}
+        lnpStore(LNP_REQUEST,{mode:"test",localId:old.localId,bookName:old.bookName||"",expires:Date.now()+1800000,byDebugBook:true});
+        Log.log("ARMED test | localId="+old.localId+" | book="+(old.bookName||"(unnamed)")+" | expires in 30 minutes");
+        return Response.success("Đã bật test local cho truyện "+(old.bookName||old.localId)+". Mở chương chưa cache bất kỳ của CÙNG truyện rồi quay lại Debug.");
     }catch(e){Log.log("STOP "+lnpError(e));return Response.error(lnpError(e));}
 }
 function lnpOnChapter(rec){
@@ -129,7 +143,13 @@ function lnpOnChapter(rec){
         else Log.log("PROBE WAIT: inventory not available");
         return true;
     }
-    // Legacy read request and every write test retain the original strict targeting.
+    if(p.mode==="test"&&p.byDebugBook===true){
+        if(String(info.id)!==p.localId){Log.log("PROBE WAIT: different book ID");return false;}
+        // Consume once, only in the book selected by a successful read-only inventory.
+        localStorage.removeItem(LNP_REQUEST);
+        var t=lnpRun("test");lnpPrint(t);return true;
+    }
+    // Legacy requests keep original targeting.
     var ctx=bridgeRead(BRIDGE_KEY);
     if(!ctx||ctx.readerMatches!==true||String(info.id)!==p.localId||rec.bookId!==p.bookId||rec.url!==p.url)return false;
     localStorage.removeItem(LNP_REQUEST);

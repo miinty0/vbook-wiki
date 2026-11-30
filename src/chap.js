@@ -7,7 +7,7 @@ load("commands.js");
 load("local_name_probe.js");
 function execute(url){try{
 url=urlOf(url);var probeRead=false;
-try{var pendingProbe=lnpRead(LNP_REQUEST);if(pendingProbe&&pendingProbe.mode==="read"&&pendingProbe.anyBook===true)probeRead=lnpOnChapter({url:url});}catch(e){try{Log.log("PROBE ERROR "+lnpError(e));}catch(ignored){}}
+try{var pendingProbe=lnpRead(LNP_REQUEST);if(pendingProbe&&((pendingProbe.mode==="read"&&pendingProbe.anyBook===true)||(pendingProbe.mode==="test"&&pendingProbe.byDebugBook===true)))probeRead=lnpOnChapter({url:url});}catch(e){try{Log.log("PROBE ERROR "+lnpError(e));}catch(ignored){}}
 var c=configuredCookie(),applied=readerCookie(url,c),r=request(url,{},editKey(url),url,applied),rec=chapterRecord(r,url);
 rememberBookId(url,rec.bookId);
 var desired=readerCookie(url,c);

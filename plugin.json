@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 22,
+    "version": 23,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.10.1 - one-shot localBook debug without prior context",
+    "description": "v0.0.10.2 - bind local write test to debug book context",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -235,7 +235,7 @@
     },
     "local_name_api_test": {
       "name": "Local Name API Test (write local)",
-      "description": "THỬ GHI LOCAL: chỉ trong truyện đã xác định. Có thể còn rule thử. Không POST WikiCV.",
+      "description": "THỬ GHI LOCAL: chỉ truyện đã Debug thành công. Mở chương chưa cache bất kỳ của cùng truyện. Có thể còn rule thử; không POST WikiCV.",
       "script": "local_name_api_test.js"
     },
     "local_name_api_reset": {
