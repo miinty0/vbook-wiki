@@ -18,7 +18,7 @@ function cmdGroups(html){
     return {s:s,hv:hv,vi:vi};
 }
 function cmdDisplay(cn,g){var a=["@cn "+cn];g.s.forEach(function(v,i){a.push("@s"+(i+1)+" "+v);});a.push("@hv1 "+g.hv[0],"@vi1 "+g.vi[0]);return "["+a.join(" | ")+"]";}
-function cmdResolve(word,ctx,folder,state){
+function cmdResolve(word,ctx,folder,state,command){
     // Use the reader candidate, not an arbitrary prefetched chapter.
     var url=ctx.readerCandidate;if(!url||url!==ctx.url||ctx.readerMatches!==true)throw Error("Tải lại đúng chương đang đọc (không dùng chương preload)");
     var c=readerCookie(url,configuredCookie()),token=editKey(url),raw=str(request(url,{},token,url,c).text()),mapped=mappingPage(url,raw,token,c);
@@ -37,16 +37,24 @@ function cmdResolve(word,ctx,folder,state){
     var result=checkedName(rec.bookId,"",x.vi,lt,h,{chapterId:rec.chapterId,start:x.start,end:x.end});
     if(!result.name_cn)throw Error("Thiếu chữ Hán");
     cmdLog(state,"CN "+word+": "+result.name_cn);
-    var groups=cmdGroups(result.suggest_name),target=targetHeaders(rec.bookId,folder,url);target.Cookie=withEditCookie(target.Cookie,mapped.token);
-    var snap=snapshot(rec.bookId,folder,target),hits=matches(snap,result.name_cn);
-    if(hits.length>1)throw Error("Trùng name trong bộ đích");
-    return {word:word,cn:result.name_cn,groups:groups,display:cmdDisplay(result.name_cn,groups),url:url,bookId:rec.bookId,chapterId:rec.chapterId,folder:folder,expected:hits,created:Date.now(),status:"lookup",token:mapped.token};
+    // Literal @add and @cn do not depend on the presence of suggestion groups.
+    var needsGroups=command!=="@cn"&&!/^@add\s+\S/.test(command||"");
+    var groups=needsGroups?cmdGroups(result.suggest_name):null;
+    var target=targetHeaders(rec.bookId,folder,url);target.Cookie=withEditCookie(target.Cookie,mapped.token);
+    var hits=[];
+    if(command!=="@cn"){var snap=snapshot(rec.bookId,folder,target);hits=matches(snap,result.name_cn);if(hits.length>1)throw Error("Trùng name trong bộ đích");}
+    return {word:word,cn:result.name_cn,groups:groups,display:groups?cmdDisplay(result.name_cn,groups):"",url:url,bookId:rec.bookId,chapterId:rec.chapterId,folder:folder,expected:hits,created:Date.now(),status:"lookup",token:mapped.token};
+}
+function cmdDirect(v){
+    return typeof v==="string"&&(/^@(s|hv|vi)[1-9]\d*$/.test(v)||/^@add\s+\S/.test(v)||v==="@cn");
 }
 function cmdChoice(p,v){
     if(v==="@cancel")return {cancel:true};
     if(v==="@cn")return {show:true};
+    var literal=/^@add\s+([\s\S]+)$/.exec(v);
+    if(literal){var name=literal[1].trim();if(!name||name.charAt(0)==="@"||/[\r\n]/.test(name))throw Error("Name @add không hợp lệ");return {value:name};}
     var m=/^@(s|hv|vi)([1-9]\d*)$/.exec(v);
-    if(m){var a=p.groups[m[1]],i=Number(m[2])-1;if(i>=a.length)throw Error("Mã ngoài danh sách: "+v);return {value:a[i]};}
+    if(m){if(!p.groups)throw Error("Chưa có danh sách gợi ý; dùng @name để tra lại");var a=p.groups[m[1]],i=Number(m[2])-1;if(i>=a.length)throw Error("Mã ngoài danh sách: "+v);return {value:a[i]};}
     if(/^@/.test(v))throw Error("Lệnh không hợp lệ: "+v);
     if(!v.trim())throw Error("Name trống");
     return {value:v.trim()};
@@ -73,6 +81,13 @@ function cmdCommit(p,vi,id,state){
     if(!ok||after.length!==1||after[0].vi!==vi||JSON.stringify(otherAfter)!==JSON.stringify(otherBefore))throw Error("POST chưa verify đủ hai bộ; kiểm tra web, không tự retry");
     return mode;
 }
+function cmdFinish(p,value,id,state,aliasChanged){
+    var op=cmdCommit(p,value,id,state);
+    p.status="verified-local-pending";p.final=value;p.operation=op;cmdSave(id,state);
+    cmdSet(p.word,value);if(aliasChanged&&p.display)cmdSet(p.display,value);
+    p.status="done";delete p.error;cmdLog(state,"VERIFIED "+op+" "+p.folder+" "+p.cn+" = "+value);
+    cmdSave(id,state);
+}
 function cmdProcess(rec){
     if(typeof nameCommands==="undefined"||str(nameCommands)!=="true")return;
     var info=localBook.getInfo();if(!info||!info.id)return;
@@ -85,7 +100,10 @@ function cmdProcess(rec){
         if(p.bookId!==rec.bookId||p.status==="post-locked"||p.status==="verified-local-pending")return;
         if(p.status!=="lookup")return;
         try{
-            var dict=cmdDict(),original=cmdHas(dict,p.word)?dict[p.word]:null,alias=cmdHas(dict,p.display)?dict[p.display]:null;
+            var dict=cmdDict(),original=cmdHas(dict,p.word)?dict[p.word]:null,alias=!p.direct&&p.display&&cmdHas(dict,p.display)?dict[p.display]:null;
+            // Direct sessions have no displayed alias and only accept explicit commands.
+            // If user replaced the command with ordinary local text, retire without POST.
+            if(p.direct&&original!==p.directCommand){p.status="cancelled";cmdLog(state,"DIRECT cancelled: "+p.word+" (command changed)");cmdSave(id,state);return;}
             // Accept the exact original key or an exact full displayed string; never partial matches.
             var aliasChanged=typeof alias==="string"&&alias!==p.display;
             var originalChanged=typeof original==="string"&&original!==p.display&&original!=="@name"&&original!==p.cn;
@@ -97,25 +115,40 @@ function cmdProcess(rec){
             if(ch.show){cmdSet(p.word,p.cn);if(aliasChanged)cmdSet(p.display,p.cn);cmdLog(state,"CN "+p.word+" = "+p.cn);return;}
             if(ch.cancel){cmdSet(p.word,p.word);if(aliasChanged)cmdSet(p.display,p.word);p.status="cancelled";cmdLog(state,"CANCEL "+p.word);return;}
             if(count>=1)return;count++;
-            var op=cmdCommit(p,ch.value,id,state);
-            p.status="verified-local-pending";p.final=ch.value;p.operation=op;cmdSave(id,state);
-            cmdSet(p.word,ch.value);if(aliasChanged)cmdSet(p.display,ch.value);
-            p.status="done";cmdLog(state,"VERIFIED "+op+" "+p.folder+" "+p.cn+" = "+ch.value);
+            cmdFinish(p,ch.value,id,state,aliasChanged);
         }catch(e){p.error=str(e.message||e);cmdLog(state,"STOP "+p.word+": "+p.error);}
         cmdSave(id,state);
     });
     d=cmdDict();
     Object.keys(d).forEach(function(word){
-        if(d[word]!=="@name"||count>=1)return;
-        if(state.sessions.some(function(p){return p.status==="lookup"&&(p.word===word||p.display===word)|| (p.status==="post-locked"||p.status==="verified-local-pending")&&(p.word===word||p.display===word);}))return;
-        if(state.sessions.length>=100){cmdLog(state,"Quá 100 phiên; cần dọn phiên cũ");return;}
+        var command=d[word];
+        if((command!=="@name"&&!cmdDirect(command))||count>=1)return;
+        if(state.sessions.some(function(p){return (p.status==="lookup"||p.status==="post-locked"||p.status==="verified-local-pending")&&(p.word===word||(!p.direct&&p.display===word));}))return;
+        if(state.sessions.length>=100){
+            var retired=-1;for(var i=0;i<state.sessions.length;i++)if(state.sessions[i].status==="done"||state.sessions[i].status==="cancelled"){retired=i;break;}
+            if(retired<0){cmdLog(state,"Quá 100 phiên đang chờ hoặc bị khóa");return;}
+            state.sessions.splice(retired,1);
+        }
         count++;
+        var p=null;
         try{
-            var p=cmdResolve(word,ctx,folder,state);
-            if(state.sessions.some(function(x){return x.status==="lookup"&&x.display===p.display&&x.word!==word;}))throw Error("Chuỗi gợi ý trùng với phiên khác");
-            state.sessions.push(p);cmdSave(id,state);
-            cmdSet(word,p.display);cmdLog(state,"LOOKUP "+word+": "+p.display);
-        }catch(e){cmdLog(state,"STOP "+word+": "+str(e.message||e));}
+            p=cmdResolve(word,ctx,folder,state,command);
+            if(command==="@cn"){cmdSet(word,p.cn);cmdLog(state,"CN "+word+" = "+p.cn);cmdSave(id,state);return;}
+            if(command==="@name"){
+                if(state.sessions.some(function(x){return x.status==="lookup"&&!x.direct&&x.display===p.display&&x.word!==word;}))throw Error("Chuỗi gợi ý trùng với phiên khác");
+                state.sessions.push(p);cmdSave(id,state);
+                cmdSet(word,p.display);cmdLog(state,"LOOKUP "+word+": "+p.display);
+            }else{
+                var ch=cmdChoice(p,command);
+                p.direct=true;p.directCommand=command;
+                state.sessions.push(p);cmdSave(id,state);
+                cmdLog(state,"DIRECT "+word+" | "+command+" | "+p.cn+" = "+ch.value);
+                cmdFinish(p,ch.value,id,state,false);
+            }
+        }catch(e){
+            if(p&&p.direct&&p.status==="lookup"){p.status="cancelled";p.error=str(e.message||e);}
+            cmdLog(state,"STOP "+word+": "+str(e.message||e));
+        }
         cmdSave(id,state);
     });
 }
@@ -137,12 +170,12 @@ try{
         p.status="lookup";p.error="Đã kiểm tra; lần tải chương tiếp theo có thể retry";cmdSave(id,state);
         return Response.success("Đã mở khóa sau kiểm tra; chưa POST.");
     }
-    Log.log("WikiCV Plus v0.0.9.6 | commands");
+    Log.log("WikiCV Plus v0.0.9.7 | commands");
     (state.mappingDebug||[]).forEach(function(d){
         Log.log("MAPPING DEBUG: "+JSON.stringify({word:d.word,url:d.url,bookId:d.bookId,chapterId:d.chapterId,folder:d.folder,alignmentCount:d.alignmentCount,textLength:d.textLength,firstPair:d.firstPair,lastPair:d.lastPair,total:d.total,truncated:d.truncated,error:d.error,at:d.at}));
         d.occurrences.forEach(function(o,i){Log.log("OCCURRENCE "+(i+1)+": "+JSON.stringify(o));});
     });
-    state.sessions.forEach(function(p){Log.log(JSON.stringify({word:p.word,cn:p.cn,folder:p.folder,status:p.status,display:p.display,groups:p.groups,final:p.final,error:p.error}));});
+    state.sessions.forEach(function(p){Log.log(JSON.stringify({word:p.word,cn:p.cn,folder:p.folder,status:p.status,direct:p.direct||false,command:p.directCommand,display:p.direct?null:p.display,groups:p.groups,final:p.final,error:p.error}));});
     state.log.forEach(function(x){Log.log(x.message);});
     return Response.success("Phiên: "+state.sessions.length);
 }catch(e){return Response.error(str(e.message||e));}
