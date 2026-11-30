@@ -73,3 +73,22 @@ function mappingDiagnostics(rec,word){
     }
     return d;
 }
+
+
+// Native commands need only the first exact occurrence, even beyond the diagnostic cap.
+function firstExactNameRange(rec,word){
+    var t=rec.text,a=rec.align,hay=t.toLowerCase(),needle=word.toLowerCase();
+    if(!needle||hay.length!==t.length||needle.length!==word.length)return null;
+    var pos=0,at,li=-1,ri=0,occurrence=0;
+    while((at=hay.indexOf(needle,pos))!==-1){
+        var end=at+word.length;
+        occurrence++;pos=end;
+        while(li+1<a.length&&a[li+1][0]<=at)li++;
+        ri=Math.max(ri,li+1);
+        while(ri<a.length&&a[ri][0]<end)ri++;
+        if(li<0||ri>=a.length)continue;
+        var b=a[li],c=a[ri],v=t.slice(b[0],c[0]).trim();
+        if(c[0]<=t.length&&c[1]>b[1]&&v.toLowerCase()===needle)return {vi:v,start:b[1],end:c[1],viStart:at,viEnd:end,occurrence:occurrence};
+    }
+    return null;
+}
