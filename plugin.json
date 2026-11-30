@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 23,
+    "version": 24,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.10.2 - bind local write test to debug book context",
+    "description": "v0.0.10.3 - verified @deleted marker for local cleanup",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"

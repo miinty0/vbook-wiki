@@ -60,6 +60,7 @@ function cmdChoice(p,v){
     if(v==="@cancel")return {cancel:true};
     if(v==="@cn")return {show:true};
     if(v==="@delete")return {remove:true};
+    if(/^\[@deleted\s[\s\S]*\]$/.test(v))throw Error("Đây là dấu xác nhận đã xóa, không phải name hay lệnh mới");
     var literal=/^@add\s+([\s\S]+)$/.exec(v);
     if(literal){var name=literal[1].trim();if(!name||name.charAt(0)==="@"||/[\r\n]/.test(name))throw Error("Name @add không hợp lệ");return {value:name};}
     var m=/^@(hv|vi)(0|[1-9]\d*)$/.exec(v);
@@ -100,12 +101,12 @@ function cmdCommit(p,vi,id,state,remove){
     return mode;
 }
 function cmdFinish(p,value,id,state,aliasChanged,remove){
-    var op=cmdCommit(p,value,id,state,remove),localValue=remove?p.word:value;
+    var op=cmdCommit(p,value,id,state,remove),localValue=remove?"[@deleted "+p.word+"]":value;
     p.status="verified-local-pending";p.final=localValue;p.operation=op;cmdSave(id,state);
-    // No documented removeName API: neutralize the command with an identity replacement.
-    // On a fresh server chapter the deleted translation is no longer supplied by that folder.
+    // Only a successfully verified delete reaches here. Show an inert marker until the user
+    // removes the private dictionary rule manually and reloads content from the source.
     cmdSet(p.word,localValue);if(aliasChanged&&p.display)cmdSet(p.display,localValue);
-    p.status="done";delete p.error;cmdLog(state,"VERIFIED "+op+" "+p.folder+" "+p.cn+" = "+(remove?"[DELETED]":value));
+    p.status="done";delete p.error;cmdLog(state,"VERIFIED "+op+" "+p.folder+" "+p.cn+" = "+(remove?localValue:value));
     cmdSave(id,state);
 }
 function cmdProcess(rec){
@@ -198,7 +199,7 @@ try{
         p.status="lookup";p.error="Đã kiểm tra; lần tải chương tiếp theo có thể retry";cmdSave(id,state);
         return Response.success("Đã mở khóa sau kiểm tra; chưa POST.");
     }
-    Log.log("WikiCV Plus v0.0.9.9 | commands");
+    Log.log("WikiCV Plus v0.0.10.3 | commands");
     (state.mappingDebug||[]).forEach(function(d){
         Log.log("MAPPING DEBUG: "+JSON.stringify({word:d.word,url:d.url,bookId:d.bookId,chapterId:d.chapterId,folder:d.folder,alignmentCount:d.alignmentCount,textLength:d.textLength,firstPair:d.firstPair,lastPair:d.lastPair,total:d.total,truncated:d.truncated,error:d.error,at:d.at}));
         d.occurrences.forEach(function(o,i){Log.log("OCCURRENCE "+(i+1)+": "+JSON.stringify(o));});
