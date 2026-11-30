@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 14,
+    "version": 15,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.9.3 - native @name sessions and verified selection",
+    "description": "v0.0.9.4 - search parser and diagnostic",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -115,6 +115,11 @@
       "title": "Từ gốc của phiên lỗi cần mở khóa (sau khi đã kiểm tra WikiCV)",
       "mode": "input",
       "default": ""
+    },
+    "searchDebugQuery": {
+      "title": "Search Debug: từ khóa hoặc URL truyện (trống = lần tìm gần nhất)",
+      "mode": "input",
+      "default": ""
     }
   },
   "actions": {
@@ -217,6 +222,11 @@
       "name": "Review Failed Name Command",
       "description": "Chỉ sau khi kiểm tra WikiCV: cho phép thử lại phiên bị khóa. Không gửi POST ngay.",
       "script": "command_unlock.js"
+    },
+    "search_debug": {
+      "name": "Search Debug",
+      "description": "Kiểm tra HTTP, số book-item, selector, link bị loại và đối chiếu request cũ nếu không có kết quả. Không ghi WikiCV.",
+      "script": "search_debug.js"
     }
   }
 }
