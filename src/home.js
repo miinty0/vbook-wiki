@@ -1,2 +1,0 @@
-load("config.js");
-function execute(){var a=[["Chương mới","/chuong-moi"],["Truyện nam","/truyen-nam"],["Nữ tần","/nu-tan"],["Đam mỹ","/dam-my"],["Bảng xếp hạng","/bang-xep-hang"]];return Response.success(a.map(function(x){return {title:x[0],input:BASE+x[1],script:"gen.js"};}));}
