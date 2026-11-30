@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 15,
+    "version": 16,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.9.4 - search parser and diagnostic",
+    "description": "v0.0.9.5 - native name mapping diagnostics",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"

@@ -55,3 +55,21 @@ function mappingPage(url,raw,token,selectedCookie){
     if(!a.length)throw Error("Server không trả alignIndexes sau khi bật Add Name");
     return {raw:raw,token:token};
 }
+
+
+// Diagnostic only. Do not relax the existing range acceptance policy.
+function mappingDiagnostics(rec,word){
+    var t=rec.text,a=rec.align,hay=t.toLowerCase(),needle=word.toLowerCase();
+    var d={word:word,url:rec.url,bookId:rec.bookId,chapterId:rec.chapterId,alignmentCount:a.length,textLength:t.length,firstPair:a.length?a[0]:null,lastPair:a.length?a[a.length-1]:null,occurrences:[],total:0,truncated:false};
+    if(!needle||hay.length!==t.length||needle.length!==word.length){d.error="Empty or case-fold length mismatch";return d;}
+    var at,pos=0;
+    while((at=hay.indexOf(needle,pos))!==-1){
+        var end=at+word.length,b=null,c=null,bi=-1,ci=-1;
+        d.total++;pos=end;
+        if(d.occurrences.length>=20){d.truncated=true;continue;}
+        for(var i=0;i<a.length;i++){if(a[i][0]<=at){b=a[i];bi=i;}else if(a[i][0]>=end){c=a[i];ci=i;break;}}
+        var v=b&&c?t.slice(b[0],c[0]):null;
+        d.occurrences.push({viStart:at,viEnd:end,selected:t.slice(at,end),left:b,right:c,cnStart:b?b[1]:null,cnEnd:c?c[1]:null,mappedText:v,exact:v!==null&&v.trim().toLowerCase()===needle,before:t.slice(Math.max(0,at-45),at),after:t.slice(end,end+45),nearLeft:bi>=0?a.slice(Math.max(0,bi-2),bi+3):[],nearRight:ci>=0?a.slice(Math.max(0,ci-2),ci+3):[]});
+    }
+    return d;
+}
