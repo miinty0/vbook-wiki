@@ -17,7 +17,15 @@ function cmdGroups(html){
     var vi=groups.pop(),hv=groups.pop(),s=[];groups.forEach(function(a){s=s.concat(a);});
     return {s:s,hv:hv,vi:vi};
 }
-function cmdDisplay(cn,g){var a=["@cn "+cn];g.s.forEach(function(v,i){a.push("@s"+(i+1)+" "+v);});a.push("@hv1 "+g.hv[0],"@vi1 "+g.vi[0]);return "["+a.join(" | ")+"]";}
+// HV/VI numbers count capitalized whitespace-separated words, not suggestion indices.
+function cmdCapitalized(group,n,code){
+    if(!group||!group.length||typeof group[0]!=="string"||!group[0].trim())throw Error("Thiếu name gốc cho "+code);
+    var base=group[0].trim().toLowerCase(),words=base.split(/\s+/);
+    if(n<0||n>words.length||Math.floor(n)!==n)throw Error("Mã "+code+" ngoài phạm vi 0-"+words.length);
+    var i=0;
+    return base.replace(/\S+/g,function(w){return i++<n?w.charAt(0).toUpperCase()+w.slice(1):w;});
+}
+function cmdDisplay(cn,g){var a=["@cn "+cn];g.s.forEach(function(v,i){a.push("@s"+(i+1)+" "+v);});a.push("@hv0 "+cmdCapitalized(g.hv,0,"@hv0"),"@vi0 "+cmdCapitalized(g.vi,0,"@vi0"));return "["+a.join(" | ")+"]";}
 function cmdResolve(word,ctx,folder,state,command){
     // Use the reader candidate, not an arbitrary prefetched chapter.
     var url=ctx.readerCandidate;if(!url||url!==ctx.url||ctx.readerMatches!==true)throw Error("Tải lại đúng chương đang đọc (không dùng chương preload)");
@@ -43,18 +51,20 @@ function cmdResolve(word,ctx,folder,state,command){
     var target=targetHeaders(rec.bookId,folder,url);target.Cookie=withEditCookie(target.Cookie,mapped.token);
     var hits=[];
     if(command!=="@cn"){var snap=snapshot(rec.bookId,folder,target);hits=matches(snap,result.name_cn);if(hits.length>1)throw Error("Trùng name trong bộ đích");}
-    return {word:word,cn:result.name_cn,groups:groups,display:groups?cmdDisplay(result.name_cn,groups):"",url:url,bookId:rec.bookId,chapterId:rec.chapterId,folder:folder,expected:hits,created:Date.now(),status:"lookup",token:mapped.token};
+    return {word:word,cn:result.name_cn,groups:groups,display:groups?cmdDisplay(result.name_cn,groups):"",url:url,bookId:rec.bookId,chapterId:rec.chapterId,folder:folder,expected:hits,created:Date.now(),status:"lookup",token:mapped.token,numbering:2};
 }
 function cmdDirect(v){
-    return typeof v==="string"&&(/^@(s|hv|vi)[1-9]\d*$/.test(v)||/^@add\s+\S/.test(v)||v==="@cn");
+    return typeof v==="string"&&(/^@(?:s[1-9]\d*|(?:hv|vi)(?:0|[1-9]\d*))$/.test(v)||/^@add\s+\S/.test(v)||v==="@cn");
 }
 function cmdChoice(p,v){
     if(v==="@cancel")return {cancel:true};
     if(v==="@cn")return {show:true};
     var literal=/^@add\s+([\s\S]+)$/.exec(v);
     if(literal){var name=literal[1].trim();if(!name||name.charAt(0)==="@"||/[\r\n]/.test(name))throw Error("Name @add không hợp lệ");return {value:name};}
-    var m=/^@(s|hv|vi)([1-9]\d*)$/.exec(v);
-    if(m){if(!p.groups)throw Error("Chưa có danh sách gợi ý; dùng @name để tra lại");var a=p.groups[m[1]],i=Number(m[2])-1;if(i>=a.length)throw Error("Mã ngoài danh sách: "+v);return {value:a[i]};}
+    var m=/^@(hv|vi)(0|[1-9]\d*)$/.exec(v);
+    if(m){if(!p.groups)throw Error("Chưa có danh sách gợi ý; dùng @name để tra lại");return {value:cmdCapitalized(p.groups[m[1]],Number(m[2]),v)};}
+    m=/^@s([1-9]\d*)$/.exec(v);
+    if(m){if(!p.groups)throw Error("Chưa có danh sách gợi ý; dùng @name để tra lại");var a=p.groups.s,i=Number(m[1])-1;if(i>=a.length)throw Error("Mã ngoài danh sách: "+v);return {value:a[i]};}
     if(/^@/.test(v))throw Error("Lệnh không hợp lệ: "+v);
     if(!v.trim())throw Error("Name trống");
     return {value:v.trim()};
@@ -111,6 +121,10 @@ function cmdProcess(rec){
             var value=aliasChanged?alias:originalChanged?original:null;
             if(value===null)return;
             if(p.folder!==folder)throw Error("Bộ đích đã đổi; @cancel rồi tra lại");
+            // A pending command from the old indexing scheme must never be reinterpreted as a write.
+            if(p.numbering!==2&&/^@(hv|vi)\d+$/.test(value)){
+                throw Error("Phiên HV/VI dùng cách đánh số cũ; @cancel rồi dùng lệnh mới");
+            }
             var ch=cmdChoice(p,value);
             if(ch.show){cmdSet(p.word,p.cn);if(aliasChanged)cmdSet(p.display,p.cn);cmdLog(state,"CN "+p.word+" = "+p.cn);return;}
             if(ch.cancel){cmdSet(p.word,p.word);if(aliasChanged)cmdSet(p.display,p.word);p.status="cancelled";cmdLog(state,"CANCEL "+p.word);return;}
@@ -170,7 +184,7 @@ try{
         p.status="lookup";p.error="Đã kiểm tra; lần tải chương tiếp theo có thể retry";cmdSave(id,state);
         return Response.success("Đã mở khóa sau kiểm tra; chưa POST.");
     }
-    Log.log("WikiCV Plus v0.0.9.7 | commands");
+    Log.log("WikiCV Plus v0.0.9.8 | commands");
     (state.mappingDebug||[]).forEach(function(d){
         Log.log("MAPPING DEBUG: "+JSON.stringify({word:d.word,url:d.url,bookId:d.bookId,chapterId:d.chapterId,folder:d.folder,alignmentCount:d.alignmentCount,textLength:d.textLength,firstPair:d.firstPair,lastPair:d.lastPair,total:d.total,truncated:d.truncated,error:d.error,at:d.at}));
         d.occurrences.forEach(function(o,i){Log.log("OCCURRENCE "+(i+1)+": "+JSON.stringify(o));});
