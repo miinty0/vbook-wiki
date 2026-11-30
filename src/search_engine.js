@@ -25,12 +25,16 @@ function searchParse(doc,start,d){
 function searchRun(query,page,legacy){
     query=str(query).trim();var p=Math.max(1,parseInt(page,10)||1),start=(p-1)*20,d={query:query,page:p,mode:legacy?"legacy":"alex-compatible"},rows=[];
     if(!query)return {rows:rows,next:"",debug:d};
-    var direct=searchLink(query),url=direct||BASE+"/tim-kiem?"+(legacy?"qs=1&q="+encodeURIComponent(query):"q="+encodeURIComponent(query)+"&qs=1")+"&start="+start;
+    var custom=query.charAt(0)==="@"?filterNamed(query):filterUrl(query);
+    var direct=custom?"":searchLink(query),url=custom?filterPageUrl(custom,start):direct||BASE+"/tim-kiem?"+(legacy?"qs=1&q="+encodeURIComponent(query):"q="+encodeURIComponent(query)+"&qs=1")+"&start="+start;
+    if(custom)d.mode="advanced";
     d.url=url;var r=fetch(url,{headers:legacy?readHeaders(url):searchHeaders()});d.http=r.status;d.finalUrl=str(r.url);
     if(!r.ok)return {rows:rows,next:"",debug:d,error:"HTTP "+r.status};
     var doc=r.html();
     if(direct){var name=val(doc,".cover-info h2");d.title=val(doc,"title");if(name)rows.push({name:name,link:direct,cover:coverUrl(val(doc,".book-info .cover-wrapper img","data-src")||val(doc,".book-info .cover-wrapper img","src")),description:"",host:BASE});d.valid=rows.length;return {rows:rows,next:"",debug:d};}
     rows=searchParse(doc,start,d);
+    if(!rows.length&&/đăng nhập|dang nhap|login|access denied|just a moment/i.test(d.title||""))return {rows:rows,next:"",debug:d,error:"WikiCV yêu cầu đăng nhập hoặc chặn truy cập; kiểm tra cookie"};
+    if(d.items>0&&!rows.length)return {rows:rows,next:"",debug:d,error:"Có danh sách truyện nhưng không đọc được kết quả"};
     return {rows:rows,next:d.next&&rows.length?String(p+1):"",debug:d};
 }
 function searchRemember(d){try{localStorage.setItem("wiki_search_last_v1",JSON.stringify(d));}catch(e){}}

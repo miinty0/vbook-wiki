@@ -1,4 +1,5 @@
 load("config.js");
+load("search_filters.js");
 load("search_engine.js");
 function execute(){try{
     var q=typeof searchDebugQuery==="undefined"?"":str(searchDebugQuery).trim();

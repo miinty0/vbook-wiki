@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 25,
+    "version": 26,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.10.4 - simplified settings and automatic name routing",
+    "description": "v0.0.11.0 - advanced search URLs and saved custom filters",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -29,6 +29,12 @@
       "title": "Bật Edit Name sync với Wiki",
       "mode": "toggle",
       "default": "true"
+    },
+    "wikiSearchFilters": {
+      "title": "Bộ lọc tìm kiếm tùy chỉnh",
+      "subtitle": "Mỗi dòng: Tên | URL tìm kiếm WikiCV. Mở Genre hoặc nhập @tên trong Search.",
+      "mode": "list",
+      "default": "[]"
     }
   },
   "actions": {
