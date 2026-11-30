@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 24,
+    "version": 25,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.10.3 - verified @deleted marker for local cleanup",
+    "description": "v0.0.10.4 - simplified settings and automatic name routing",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -25,223 +25,17 @@
       "mode": "input",
       "default": ""
     },
-    "probeUrl": {
-      "title": "URL truyện/chương (đích quản lý name)",
-      "mode": "input",
-      "default": ""
-    },
-    "probeText": {
-      "title": "Từ tiếng Việt cần tra (nếu chưa biết chữ Hán)",
-      "mode": "input",
-      "default": ""
-    },
-    "editToken": {
-      "title": "Token Add Name (tự nhận diện; để trống)",
-      "mode": "input",
-      "default": ""
-    },
-    "nameCn": {
-      "title": "Chữ Hán (ưu tiên nếu đã biết)",
-      "mode": "input",
-      "format": "text",
-      "default": ""
-    },
-    "nameVi": {
-      "title": "Name tiếng Việt mới (Add/Edit)",
-      "mode": "input",
-      "format": "text",
-      "default": ""
-    },
-    "nameFolder": {
-      "title": "Add/Edit/Delete: bộ name ĐÍCH (COMMON hoặc INDIV)",
-      "mode": "input",
-      "format": "text",
-      "default": "COMMON"
-    },
-    "expectedVi": {
-      "title": "Name tiếng Việt hiện tại (bắt buộc Edit/Delete)",
-      "mode": "input",
-      "format": "text",
-      "default": ""
-    },
-    "confirmDelete": {
-      "title": "Xác nhận Delete: nhập DELETE",
-      "mode": "input",
-      "format": "text",
-      "default": ""
-    },
-    "viewFolder": {
-      "title": "Get Names: ID bộ name hoặc ALL",
-      "mode": "input",
-      "format": "text",
-      "default": "ALL"
-    },
-    "nameFilter": {
-      "title": "Get Names: lọc chữ Hán / tiếng Việt rồi chạy Get Names",
-      "mode": "input",
-      "format": "text",
-      "default": ""
-    },
-    "selectedFolders": {
-      "title": "Select Names: bộ name để ĐỌC, ID theo thứ tự, cách nhau bằng dấu phẩy",
-      "mode": "input",
-      "format": "text",
-      "default": ""
-    },
-    "wiki_names": {
-      "title": "Danh sách name đã tải (theo truyện)",
-      "mode": "database"
-    },
-    "native_pending": {
-      "title": "Name từ vBook chờ đồng bộ (chỉ xem)",
-      "mode": "database"
-    },
-    "bridgeProbe": {
-      "title": "WebView bridge test (cookie đánh dấu vô danh, 10 phút)",
+    "editNameSync": {
+      "title": "Bật Edit Name sync với Wiki",
       "mode": "toggle",
-      "default": "false"
-    },
-    "nativeWatch": {
-      "title": "Theo dõi thay đổi Sửa → Riêng khi tải chương",
-      "mode": "toggle",
-      "default": "false"
-    },
-    "nameCommands": {
-      "title": "Bật lệnh name trong Sửa → Riêng (@name, @sN, @hvN, @viN, @add, @delete; có thể ghi WikiCV)",
-      "mode": "toggle",
-      "default": "false"
-    },
-    "commandReviewWord": {
-      "title": "Từ gốc của phiên lỗi cần mở khóa (sau khi đã kiểm tra WikiCV)",
-      "mode": "input",
-      "default": ""
-    },
-    "searchDebugQuery": {
-      "title": "Search Debug: từ khóa hoặc URL truyện (trống = lần tìm gần nhất)",
-      "mode": "input",
-      "default": ""
+      "default": "true"
     }
   },
   "actions": {
-    "diagnostic": {
-      "name": "Kiểm tra WikiCV Plus",
-      "description": "Chỉ đọc: mapping, bộ name, từ điển riêng. Không ghi lên WikiCV.",
-      "script": "diagnostic.js"
-    },
-    "preview": {
-      "name": "Tra cứu name",
-      "description": "Chỉ đọc. Kiểm tra chữ Hán, bộ name và giá trị hiện tại.",
-      "script": "preview_name.js"
-    },
-    "add": {
-      "name": "Add Name",
-      "description": "GHI THẬT. Thêm name vào bộ đã chọn; không ghi đè. Start xác nhận.",
-      "script": "add_name.js"
-    },
-    "edit": {
-      "name": "Edit Name",
-      "description": "GHI THẬT. Sửa name nếu giá trị cũ khớp. Start xác nhận.",
-      "script": "edit_name.js"
-    },
-    "delete": {
-      "name": "Delete Name",
-      "description": "GHI THẬT. Xóa đúng name đã xác nhận; cần nhập DELETE. Start xác nhận.",
-      "script": "delete_name.js"
-    },
-    "get_folders": {
-      "name": "Get Name Folders",
-      "description": "Xem các bộ name, ID, số lượng và thứ tự đang áp dụng.",
-      "script": "get_folders.js"
-    },
-    "get_names": {
-      "name": "Get Names",
-      "description": "Tải danh sách name từ một bộ hoặc ALL; lưu bản sao local và ghi log theo bộ lọc.",
-      "script": "get_names.js"
-    },
     "select_names": {
       "name": "Select Names",
-      "description": "Lưu tối đa 3 ID theo đúng thứ tự đã nhập cho truyện đích. Start xác nhận. Không thay đổi name trên server.",
+      "description": "Mặc định đọc COMMON + INDIV; kiểm tra quyền ghi của truyện vừa mở. Ưu tiên bộ đã có name, COMMON cho name mới nếu có quyền, nếu không INDIV. Không ghi WikiCV.",
       "script": "select_names.js"
-    },
-    "reset_names": {
-      "name": "Reset Name Selection",
-      "description": "Bỏ cấu hình riêng của extension cho truyện này, trở về cookie gốc.",
-      "script": "reset_names.js"
-    },
-    "native_baseline": {
-      "name": "Bắt đầu theo dõi Sửa từ",
-      "description": "Mở từ truyện. Lưu mốc từ điển Riêng hiện tại và chương đang đọc trước khi dùng Sửa.",
-      "script": "native_baseline.js"
-    },
-    "native_preview": {
-      "name": "Kiểm tra name đã sửa",
-      "description": "Đọc thay đổi từ Sửa → Riêng, tìm chữ Hán trong chương đã ghi nhận, xem trước đồng bộ. Không ghi lên WikiCV.",
-      "script": "native_preview.js"
-    },
-    "native_context": {
-      "name": "Kiểm tra ngữ cảnh truyện",
-      "description": "Kiểm tra localBook, chương hiện tại và từ điển Riêng, chỉ đọc.",
-      "script": "native_context.js"
-    },
-    "bridge_context": {
-      "name": "Lookup Context",
-      "description": "Xem chương tải gần nhất, ngữ cảnh localBook và mã thử WebView. Không ghi WikiCV.",
-      "script": "bridge_context.js"
-    },
-    "bridge_probe": {
-      "name": "Test Lookup Bridge",
-      "description": "Đặt cookie đánh dấu vô danh trong cookie jar WikiCV để kiểm tra WebView. Không truyền tài khoản hoặc nội dung truyện.",
-      "script": "bridge_probe.js"
-    },
-    "bridge_clear": {
-      "name": "Clear Lookup Bridge",
-      "description": "Xóa mã thử và ngữ cảnh cầu nối đã lưu trong extension.",
-      "script": "bridge_clear.js"
-    },
-    "watch_changes": {
-      "name": "Native Name Changes",
-      "description": "Xem thay đổi từ điển Riêng ghi nhận khi tải chương; không cần book context và không gửi POST.",
-      "script": "watch_changes.js"
-    },
-    "watch_reset": {
-      "name": "Reset Native Watch",
-      "description": "Bỏ mốc theo dõi của truyện tải gần nhất; giữ nguyên từ điển Riêng.",
-      "script": "watch_reset.js"
-    },
-    "lookup_last": {
-      "name": "Tra Hán Việt từ chương gần nhất",
-      "description": "Nhập từ tiếng Việt cần tra; dùng ngữ cảnh đã ghi nhận, hiển thị chữ Hán và Hán Việt. Chỉ đọc.",
-      "script": "lookup_last.js"
-    },
-    "command_status": {
-      "name": "Name Command Status",
-      "description": "Xem phiên @name, mã gợi ý, bộ đích và lỗi đồng bộ của truyện gần nhất.",
-      "script": "command_status.js"
-    },
-    "command_unlock": {
-      "name": "Review Failed Name Command",
-      "description": "Chỉ sau khi kiểm tra WikiCV: cho phép thử lại phiên bị khóa. Không gửi POST ngay.",
-      "script": "command_unlock.js"
-    },
-    "search_debug": {
-      "name": "Search Debug",
-      "description": "Kiểm tra HTTP, số book-item, selector, link bị loại và đối chiếu request cũ nếu không có kết quả. Không ghi WikiCV.",
-      "script": "search_debug.js"
-    },
-    "local_name_api_debug": {
-      "name": "Local Name API Debug",
-      "description": "Chỉ đọc. Start lần đầu để chờ chương bất kỳ của WikiCV Plus; Start sau khi tải chương để xem log. Không cần ngữ cảnh trước.",
-      "script": "local_name_api_debug.js"
-    },
-    "local_name_api_test": {
-      "name": "Local Name API Test (write local)",
-      "description": "THỬ GHI LOCAL: chỉ truyện đã Debug thành công. Mở chương chưa cache bất kỳ của cùng truyện. Có thể còn rule thử; không POST WikiCV.",
-      "script": "local_name_api_test.js"
-    },
-    "local_name_api_reset": {
-      "name": "Reset Local Name API Debug",
-      "description": "Hủy yêu cầu đang chờ và xóa báo cáo debug/test đã lưu; không xóa rule local.",
-      "script": "local_name_api_reset.js"
     }
   }
 }

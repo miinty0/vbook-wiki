@@ -72,8 +72,10 @@ function readSelection(id){
 function bookIdCacheKey(url){return "wiki_book_id:"+bookUrl(url);}
 function knownBookId(url){try{return str(localStorage.getItem(bookIdCacheKey(url)));}catch(e){return "";}}
 function rememberBookId(url,id){if(/^[a-f0-9]{24}$/i.test(id))try{localStorage.setItem(bookIdCacheKey(url),id);}catch(e){}}
+function editSyncEnabled(){return typeof editNameSync==="undefined"||str(editNameSync)==="true";}
+function autoReadKey(id){return "wiki_auto_read_v1:"+id;}
+function autoReadIds(id){var v=localStorage.getItem(autoReadKey(id));if(v){var a=JSON.parse(str(v));if(Array.isArray(a)&&a.length&&a.length<=2)return a;}return ["COMMON","INDIV"];}
 function readerCookie(url,c){
-    var id=knownBookId(url);if(!id)return c;
-    var a=readSelection(id);
-    return a?withFolderCookie(c,id,a):c;
+    var id=knownBookId(url);if(!id||!c)return c;
+    return withFolderCookie(c,id,autoReadIds(id));
 }

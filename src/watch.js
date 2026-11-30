@@ -2,7 +2,7 @@
 var WATCH_PREFIX="native_watch_v2:";
 function watchRead(id){var v=localStorage.getItem(WATCH_PREFIX+id);return v?JSON.parse(str(v)):null;}
 function watchRemember(rec){
-    if(typeof nativeWatch==="undefined"||str(nativeWatch)!=="true")return;
+    if(!editSyncEnabled())return;
     var info=localBook.getInfo();if(!info||!info.id)return;
     var raw=localBook.getNames();if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("Invalid dictionary");
     var names=[];Object.keys(raw).sort().forEach(function(k){if(typeof raw[k]!=="string")throw Error("Invalid dictionary value");names.push({word:k,replace:raw[k]});});

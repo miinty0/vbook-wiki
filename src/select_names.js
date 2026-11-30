@@ -1,3 +1,7 @@
 load("config.js");
+load("bridge.js");
 load("folders.js");
-function execute(){return selectionAction("select");}
+load("manage.js");
+load("commands.js");
+load("auto_names.js");
+function execute(){return autoNamesAction();}
