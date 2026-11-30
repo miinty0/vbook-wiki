@@ -43,7 +43,7 @@ function lnpInventory(obj){
     return out;
 }
 function lnpPrint(report){
-    Log.log("LOCAL NAME API DEBUG v0.0.10.0");
+    Log.log("LOCAL NAME API DEBUG v0.0.10.1");
     if(!report){Log.log("No report");return;}
     Log.log("REPORT "+JSON.stringify({at:report.at,mode:report.mode,bookContext:report.bookContext,error:report.error}));
     if(report.inventory){
@@ -92,25 +92,46 @@ function lnpRun(mode){
 }
 function lnpAction(mode){
     try{
+        if(mode==="reset"){
+            localStorage.removeItem(LNP_REQUEST);localStorage.removeItem(LNP_REPORT);localStorage.removeItem(LNP_TEST);
+            return Response.success("Đã reset báo cáo và yêu cầu debug; không sửa từ điển.");
+        }
+        var old=lnpRead(LNP_REPORT),test=lnpRead(LNP_TEST),pending=lnpRead(LNP_REQUEST);
+        if(pending&&pending.expires<=Date.now()){localStorage.removeItem(LNP_REQUEST);pending=null;}
+        if(mode==="read"){
+            if(old)lnpPrint(old);
+            if(test)lnpPrint(test);
+            if(pending){Log.log("PENDING "+pending.mode+" | expires="+pending.expires);return Response.success("Đang chờ tải chương qua WikiCV Plus. Mở chương chưa cache rồi quay lại Debug.");}
+            if(old||test)return Response.success("Đã có báo cáo. Xem log; dùng Reset Local Name API Debug nếu muốn thu thập lại.");
+            if(lnpInfo()){var r=lnpRun("read");lnpPrint(r);return Response.success("Đã thu thập API; xem log.");}
+            lnpStore(LNP_REQUEST,{mode:"read",anyBook:true,expires:Date.now()+1800000});
+            Log.log("ARMED read | ANY WikiCV Plus chapter with localBook | expires in 30 minutes");
+            return Response.success("Đã bật chờ debug. Thoát cài đặt, mở một chương chưa tải của bất kỳ truyện WikiCV Plus nào, rồi quay lại Debug.");
+        }
+        if(mode!=="test")throw Error("Unknown probe mode");
         var info=lnpInfo();
-        if(info){var r=lnpRun(mode);lnpPrint(r);return Response.success("Xem log Local Name API; không gửi POST WikiCV.");}
-        var old=lnpRead(LNP_REPORT),test=lnpRead(LNP_TEST);
-        if(mode==="read"){if(old)lnpPrint(old);if(test)lnpPrint(test);}
+        if(info){var r=lnpRun("test");lnpPrint(r);return Response.success("Đã test local; xem log.");}
         var ctx=bridgeRead(BRIDGE_KEY);
-        if(!ctx||!ctx.localId||ctx.readerMatches!==true||!ctx.url)return Response.success("Không có book context. Mở và tải chương đang đọc trước, rồi chạy action lại.");
-        var pending=lnpRead(LNP_REQUEST);
-        if(mode==="read"&&pending&&pending.mode==="test"&&pending.expires>Date.now()){return Response.success("Đang chờ test local. Tải lại đúng chương rồi xem log.");}
-        lnpStore(LNP_REQUEST,{mode:mode,localId:ctx.localId,bookId:ctx.bookId,url:ctx.url,expires:Date.now()+600000});
-        Log.log("ARMED "+mode+" | next matching reader chapter | expires in 10 minutes");
-        return Response.success("Tải lại đúng chương đang đọc trong 10 phút, sau đó mở Local Name API Debug để xem báo cáo.");
+        if(!ctx||!ctx.localId||ctx.readerMatches!==true||!ctx.url)return Response.success("Chưa xác định đúng truyện/chương để thử ghi. Chạy Debug trước, sau đó tải chương đang đọc để xác nhận ngữ cảnh.");
+        lnpStore(LNP_REQUEST,{mode:"test",localId:ctx.localId,bookId:ctx.bookId,url:ctx.url,expires:Date.now()+600000});
+        Log.log("ARMED test | next matching reader chapter | expires in 10 minutes");
+        return Response.success("Tải lại đúng chương đang đọc trong 10 phút, rồi mở Debug xem kết quả.");
     }catch(e){Log.log("STOP "+lnpError(e));return Response.error(lnpError(e));}
 }
 function lnpOnChapter(rec){
     var p=lnpRead(LNP_REQUEST);if(!p)return false;
     if(p.expires<=Date.now()){localStorage.removeItem(LNP_REQUEST);return false;}
-    var ctx=bridgeRead(BRIDGE_KEY),info=lnpInfo();
-    if(!ctx||!info||ctx.readerMatches!==true||String(info.id)!==p.localId||rec.bookId!==p.bookId||rec.url!==p.url)return false;
-    // Consume before execution to prevent repeat after crash. Never run a native WikiCV write in this invocation.
+    var info=lnpInfo();
+    if(!info){Log.log("PROBE WAIT: chapter has no localBook context");return false;}
+    if(p.mode==="read"&&p.anyBook===true){
+        var r=lnpRun("read");
+        if(r.inventory){localStorage.removeItem(LNP_REQUEST);lnpPrint(r);}
+        else Log.log("PROBE WAIT: inventory not available");
+        return true;
+    }
+    // Legacy read request and every write test retain the original strict targeting.
+    var ctx=bridgeRead(BRIDGE_KEY);
+    if(!ctx||ctx.readerMatches!==true||String(info.id)!==p.localId||rec.bookId!==p.bookId||rec.url!==p.url)return false;
     localStorage.removeItem(LNP_REQUEST);
     var r=lnpRun(p.mode);lnpPrint(r);return true;
 }
