@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 26,
+    "version": 27,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.11.0 - advanced search URLs and saved custom filters",
+    "description": "v0.0.11.1 - live WikiCV filter catalog and name selectors",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -17,7 +17,8 @@
     "chap": "chap.js",
     "home": "home.js",
     "genre": "genre.js",
-    "page": "page.js"
+    "page": "page.js",
+    "config": "filter_config.js"
   },
   "config": {
     "wikicvCookie": {
@@ -42,6 +43,11 @@
       "name": "Select Names",
       "description": "Mặc định đọc COMMON + INDIV; kiểm tra quyền ghi của truyện vừa mở. Ưu tiên bộ đã có name, COMMON cho name mới nếu có quyền, nếu không INDIV. Không ghi WikiCV.",
       "script": "select_names.js"
+    },
+    "refresh_search_filters": {
+      "name": "Refresh Search Filters",
+      "description": "Tải lại danh mục tìm kiếm trực tiếp từ WikiCV; không thay đổi name hoặc truyện.",
+      "script": "refresh_search_filters.js"
     }
   }
 }

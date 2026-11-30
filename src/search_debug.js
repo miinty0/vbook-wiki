@@ -1,6 +1,7 @@
 load("config.js");
 load("search_filters.js");
 load("search_engine.js");
+load("filter_catalog.js");
 function execute(){try{
     var q=typeof searchDebugQuery==="undefined"?"":str(searchDebugQuery).trim();
     if(!q){var old=localStorage.getItem("wiki_search_last_v1");if(old)q=JSON.parse(str(old)).query;}
