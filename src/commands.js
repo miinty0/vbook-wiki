@@ -46,7 +46,7 @@ function cmdResolve(word,ctx,folder,state,command){
     if(!result.name_cn)throw Error("Thiếu chữ Hán");
     cmdLog(state,"CN "+word+": "+result.name_cn);
     // Literal @add and @cn do not depend on the presence of suggestion groups.
-    var needsGroups=command!=="@cn"&&!/^@add\s+\S/.test(command||"");
+    var needsGroups=command!=="@cn"&&command!=="@delete"&&!/^@add\s+\S/.test(command||"");
     var groups=needsGroups?cmdGroups(result.suggest_name):null;
     var target=targetHeaders(rec.bookId,folder,url);target.Cookie=withEditCookie(target.Cookie,mapped.token);
     var hits=[];
@@ -54,11 +54,12 @@ function cmdResolve(word,ctx,folder,state,command){
     return {word:word,cn:result.name_cn,groups:groups,display:groups?cmdDisplay(result.name_cn,groups):"",url:url,bookId:rec.bookId,chapterId:rec.chapterId,folder:folder,expected:hits,created:Date.now(),status:"lookup",token:mapped.token,numbering:2};
 }
 function cmdDirect(v){
-    return typeof v==="string"&&(/^@(?:s[1-9]\d*|(?:hv|vi)(?:0|[1-9]\d*))$/.test(v)||/^@add\s+\S/.test(v)||v==="@cn");
+    return typeof v==="string"&&(/^@(?:s[1-9]\d*|(?:hv|vi)(?:0|[1-9]\d*))$/.test(v)||/^@add\s+\S/.test(v)||v==="@cn"||v==="@delete");
 }
 function cmdChoice(p,v){
     if(v==="@cancel")return {cancel:true};
     if(v==="@cn")return {show:true};
+    if(v==="@delete")return {remove:true};
     var literal=/^@add\s+([\s\S]+)$/.exec(v);
     if(literal){var name=literal[1].trim();if(!name||name.charAt(0)==="@"||/[\r\n]/.test(name))throw Error("Name @add không hợp lệ");return {value:name};}
     var m=/^@(hv|vi)(0|[1-9]\d*)$/.exec(v);
@@ -69,33 +70,42 @@ function cmdChoice(p,v){
     if(!v.trim())throw Error("Name trống");
     return {value:v.trim()};
 }
-function cmdCommit(p,vi,id,state){
+function cmdCommit(p,vi,id,state,remove){
     var lt=p.folder==="INDIV"?"3":"1",h=targetHeaders(p.bookId,p.folder,p.url);h.Cookie=withEditCookie(h.Cookie,p.token);
+    if(state.sessions.some(function(x){return x!==p&&x.bookId===p.bookId&&x.cn===p.cn&&(x.status==="post-locked"||x.status==="verified-local-pending");}))throw Error("Chữ Hán này có phiên POST chưa giải quyết; kiểm tra Name Command Status");
     var s=snapshot(p.bookId,p.folder,h),hits=matches(s,p.cn);
     if(!s.canEdit||hits.length>1)throw Error("Không có quyền hoặc trùng name");
     if(JSON.stringify(hits)!==JSON.stringify(p.expected))throw Error("Name đích thay đổi từ lúc tra cứu; hủy rồi tra lại");
-    if(hits.length&&hits[0].vi===vi)return "unchanged";
+    if(remove){
+        if(hits.length!==1)throw Error("Không có name để xóa trong "+p.folder);
+        // Require the visible original to match the actual stored name, not another folder's rendering.
+        if(hits[0].vi.trim().toLowerCase()!==p.word.trim().toLowerCase())throw Error("Name đang đọc không khớp name hiện tại trong "+p.folder+": "+hits[0].vi);
+        vi=hits[0].vi;
+    }else if(hits.length&&hits[0].vi===vi)return "unchanged";
     var a=checkedName(p.bookId,p.cn,hits.length?hits[0].vi:vi,lt,h);
     if(a.name_cn!==p.cn||!a.name_cv||!a.name_py)throw Error("name/check thiếu dữ liệu hoặc khác CN");
     if(hits.length?(!yes(a.exists)||(hits[0].lt&&hits[0].lt!==lt)):!(a.exists===false||a.exists===0))throw Error("Trạng thái name/check không khớp bộ đích");
     var other=p.folder==="COMMON"?"INDIV":"COMMON",oh=targetHeaders(p.bookId,other,p.url);oh.Cookie=withEditCookie(oh.Cookie,p.token);
     var otherBefore=matches(snapshot(p.bookId,other,oh),p.cn);
     var fresh=snapshot(p.bookId,p.folder,h);if(!fresh.canEdit||JSON.stringify(matches(fresh,p.cn))!==JSON.stringify(hits))throw Error("Bộ đích đã thay đổi");
-    var mode=hits.length?"edit":"add",body={bookId:p.bookId,nameCn:p.cn,nameCv:str(a.name_cv),namePy:str(a.name_py),nameVi:vi,submit:mode,listType:lt};
+    var mode=remove?"delete":hits.length?"edit":"add",body={bookId:p.bookId,nameCn:p.cn,nameCv:str(a.name_cv),namePy:str(a.name_py),nameVi:vi,submit:remove?"del":mode,listType:lt};
     h["Content-Type"]="application/x-www-form-urlencoded; charset=UTF-8";h.Origin=BASE;
     // Persist the in-flight lock BEFORE sending. Never automatically retry an uncertain POST.
-    p.status="post-locked";p.requested=vi;p.otherBefore=otherBefore;cmdSave(id,state);
+    p.status="post-locked";p.requested=vi;p.pendingOperation=mode;p.otherBefore=otherBefore;cmdSave(id,state);
     var r=fetch(BASE+"/name",{method:"POST",headers:h,body:form(body)}),ok=false;
     if(r.ok)try{var j=r.json();ok=j&&j.err===0;}catch(e){}
     var after=matches(snapshot(p.bookId,p.folder,h),p.cn),otherAfter=matches(snapshot(p.bookId,other,oh),p.cn);
-    if(!ok||after.length!==1||after[0].vi!==vi||JSON.stringify(otherAfter)!==JSON.stringify(otherBefore))throw Error("POST chưa verify đủ hai bộ; kiểm tra web, không tự retry");
+    var verified=remove?after.length===0:after.length===1&&after[0].vi===vi;
+    if(!ok||!verified||JSON.stringify(otherAfter)!==JSON.stringify(otherBefore))throw Error("POST chưa verify đủ hai bộ; kiểm tra web, không tự retry");
     return mode;
 }
-function cmdFinish(p,value,id,state,aliasChanged){
-    var op=cmdCommit(p,value,id,state);
-    p.status="verified-local-pending";p.final=value;p.operation=op;cmdSave(id,state);
-    cmdSet(p.word,value);if(aliasChanged&&p.display)cmdSet(p.display,value);
-    p.status="done";delete p.error;cmdLog(state,"VERIFIED "+op+" "+p.folder+" "+p.cn+" = "+value);
+function cmdFinish(p,value,id,state,aliasChanged,remove){
+    var op=cmdCommit(p,value,id,state,remove),localValue=remove?p.word:value;
+    p.status="verified-local-pending";p.final=localValue;p.operation=op;cmdSave(id,state);
+    // No documented removeName API: neutralize the command with an identity replacement.
+    // On a fresh server chapter the deleted translation is no longer supplied by that folder.
+    cmdSet(p.word,localValue);if(aliasChanged&&p.display)cmdSet(p.display,localValue);
+    p.status="done";delete p.error;cmdLog(state,"VERIFIED "+op+" "+p.folder+" "+p.cn+" = "+(remove?"[DELETED]":value));
     cmdSave(id,state);
 }
 function cmdProcess(rec){
@@ -129,7 +139,7 @@ function cmdProcess(rec){
             if(ch.show){cmdSet(p.word,p.cn);if(aliasChanged)cmdSet(p.display,p.cn);cmdLog(state,"CN "+p.word+" = "+p.cn);return;}
             if(ch.cancel){cmdSet(p.word,p.word);if(aliasChanged)cmdSet(p.display,p.word);p.status="cancelled";cmdLog(state,"CANCEL "+p.word);return;}
             if(count>=1)return;count++;
-            cmdFinish(p,ch.value,id,state,aliasChanged);
+            cmdFinish(p,ch.value,id,state,aliasChanged,ch.remove===true);
         }catch(e){p.error=str(e.message||e);cmdLog(state,"STOP "+p.word+": "+p.error);}
         cmdSave(id,state);
     });
@@ -156,8 +166,8 @@ function cmdProcess(rec){
                 var ch=cmdChoice(p,command);
                 p.direct=true;p.directCommand=command;
                 state.sessions.push(p);cmdSave(id,state);
-                cmdLog(state,"DIRECT "+word+" | "+command+" | "+p.cn+" = "+ch.value);
-                cmdFinish(p,ch.value,id,state,false);
+                cmdLog(state,"DIRECT "+word+" | "+command+" | "+p.cn+" = "+(ch.remove?"[DELETE]":ch.value));
+                cmdFinish(p,ch.value,id,state,false,ch.remove===true);
             }
         }catch(e){
             if(p&&p.direct&&p.status==="lookup"){p.status="cancelled";p.error=str(e.message||e);}
@@ -179,17 +189,21 @@ try{
         var hits=matches(snapshot(p.bookId,p.folder,h),p.cn);
         var other=p.folder==="COMMON"?"INDIV":"COMMON",oh=targetHeaders(p.bookId,other,p.url);oh.Cookie=withEditCookie(oh.Cookie,p.token);
         if(JSON.stringify(matches(snapshot(p.bookId,other,oh),p.cn))!==JSON.stringify(p.otherBefore))throw Error("Bộ ngoài đích thay đổi; xử lý thủ công trên web");
-        if(hits.length===1&&hits[0].vi===p.requested){p.status="verified-local-pending";p.final=p.requested;cmdSave(id,state);return Response.success("Đã có name trên WikiCV; sửa local thủ công thành "+p.final);}
+        if(p.pendingOperation==="delete"&&hits.length===0){
+            p.status="verified-local-pending";p.final=p.word;p.operation="delete";cmdSave(id,state);
+            return Response.success("Name đã không còn trong bộ đích; thay @delete ở từ điển Riêng bằng "+p.word+" (hoặc xóa rule local thủ công), rồi tải chương mới. Không gửi POST.");
+        }
+        if(p.pendingOperation!=="delete"&&hits.length===1&&hits[0].vi===p.requested){p.status="verified-local-pending";p.final=p.requested;cmdSave(id,state);return Response.success("Đã có name trên WikiCV; sửa local thủ công thành "+p.final);}
         if(JSON.stringify(hits)!==JSON.stringify(p.expected))throw Error("Bộ đích đã đổi; không mở khóa");
         p.status="lookup";p.error="Đã kiểm tra; lần tải chương tiếp theo có thể retry";cmdSave(id,state);
         return Response.success("Đã mở khóa sau kiểm tra; chưa POST.");
     }
-    Log.log("WikiCV Plus v0.0.9.8 | commands");
+    Log.log("WikiCV Plus v0.0.9.9 | commands");
     (state.mappingDebug||[]).forEach(function(d){
         Log.log("MAPPING DEBUG: "+JSON.stringify({word:d.word,url:d.url,bookId:d.bookId,chapterId:d.chapterId,folder:d.folder,alignmentCount:d.alignmentCount,textLength:d.textLength,firstPair:d.firstPair,lastPair:d.lastPair,total:d.total,truncated:d.truncated,error:d.error,at:d.at}));
         d.occurrences.forEach(function(o,i){Log.log("OCCURRENCE "+(i+1)+": "+JSON.stringify(o));});
     });
-    state.sessions.forEach(function(p){Log.log(JSON.stringify({word:p.word,cn:p.cn,folder:p.folder,status:p.status,direct:p.direct||false,command:p.directCommand,display:p.direct?null:p.display,groups:p.groups,final:p.final,error:p.error}));});
+    state.sessions.forEach(function(p){Log.log(JSON.stringify({word:p.word,cn:p.cn,folder:p.folder,status:p.status,direct:p.direct||false,command:p.directCommand,display:p.direct?null:p.display,groups:p.groups,final:p.final,operation:p.operation||p.pendingOperation,error:p.error}));});
     state.log.forEach(function(x){Log.log(x.message);});
     return Response.success("Phiên: "+state.sessions.length);
 }catch(e){return Response.error(str(e.message||e));}

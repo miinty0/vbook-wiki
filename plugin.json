@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 19,
+    "version": 20,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.9.8 - HV/VI capitalization count commands",
+    "description": "v0.0.9.9 - native @delete name command",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -107,7 +107,7 @@
       "default": "false"
     },
     "nameCommands": {
-      "title": "Bật lệnh name trong Sửa → Riêng (@name, @sN, @hvN, @viN, @add; có thể ghi WikiCV)",
+      "title": "Bật lệnh name trong Sửa → Riêng (@name, @sN, @hvN, @viN, @add, @delete; có thể ghi WikiCV)",
       "mode": "toggle",
       "default": "false"
     },
