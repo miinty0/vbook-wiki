@@ -1,5 +1,5 @@
 // Live checkbox/option catalog from /tim-kiem. No fixed tag IDs.
-var FC_KEY="wiki_filter_catalog_v1",FC_TTL=86400000,FC_GROUPS=["status","official","gender","age","ending","genre","tag","ntag"],FC_LIMIT=20,FC_NONE="— Tất cả / không chọn —",FC_CURRENT="@lọc nâng cao";
+var FC_KEY="wiki_filter_catalog_v1",FC_TTL=86400000,FC_GROUPS=["status","official","gender","age","ending","genre","tag","ntag"],FC_LIMIT=20,FC_SIGNED_LIMIT=40,FC_NONE="— Tất cả / không chọn —",FC_CURRENT="@lọc nâng cao";
 function fcNorm(s){return str(s).trim().replace(/\s+/g," ").toLowerCase();}
 function fcRead(){
     try{var x=JSON.parse(str(localStorage.getItem(FC_KEY)));if(x&&x.at&&x.groups&&FC_GROUPS.every(function(k){return Array.isArray(x.groups[k])&&x.groups[k].length>0;}))return x;}catch(e){}
@@ -47,13 +47,38 @@ function fcFind(cat,k,value){
     if(hits.length!==1)throw Error("Không còn hoặc không rõ lựa chọn "+k+": "+value+"; cập nhật và chọn lại");
     return hits[0].id;
 }
+// Keep legacy dynamic settings readable until the user changes each combined slot.
+ // Slots 1..20 inherit old positive selections and 21..40 inherit exclusions,
+ // compacted in that order; explicit "none" overrides the migrated default.
+function fcLegacyTags(){
+    var a=[];["tag","ntag"].forEach(function(k){
+        for(var i=1;i<=FC_LIMIT;i++){var v=fcSelected(k+"_"+i);if(v)a.push((k==="tag"?"+":"-")+v);}
+    });return a;
+}
+function fcSignedValue(i,legacy){
+    var raw=fcGet("signed_tag_"+i);
+    if(raw)return raw===FC_NONE?"":raw;
+    return legacy[i-1]||"";
+}
+function fcSignedOptions(cat){
+    var a=[];
+    ["tag","ntag"].forEach(function(k){
+        (cat.groups[k]||[]).forEach(function(x){a.push((k==="tag"?"+":"-")+x.label);});
+    });
+    a.sort(function(a,b){var c=a.slice(1).toLowerCase().localeCompare(b.slice(1).toLowerCase());return c||(a.charAt(0)==="+"?-1:1);});
+    return [FC_NONE].concat(a);
+}
 function fcBuild(cat){
     var pairs=["qs=1"],tags={},excluded={};
     function add(k,v){pairs.push(encodeURIComponent(k)+"="+encodeURIComponent(v));}
     ["status","official","gender","age","ending","genre","tc"].forEach(function(k){var v=fcSelected(k);if(v)add(k,fcFind(cat,k,v));});
-    ["tag","ntag"].forEach(function(k){var used=k==="tag"?tags:excluded;
-        for(var i=1;i<=FC_LIMIT;i++){var v=fcSelected(k+"_"+i);if(!v)continue;var id=fcFind(cat,k,v);if(used["$"+id])continue;used["$"+id]=true;add(k,id);}
-    });
+    var legacy=fcLegacyTags();
+    for(var i=1;i<=FC_SIGNED_LIMIT;i++){
+        var v=fcSignedValue(i,legacy);if(!v)continue;
+        var sign=v.charAt(0);if(sign!=="+"&&sign!=="-")throw Error("Tag phải bắt đầu bằng + hoặc -: "+v);
+        var k=sign==="+"?"tag":"ntag",id=fcFind(cat,k,v.slice(1)),used=k==="tag"?tags:excluded;
+        if(used["$"+id])continue;used["$"+id]=true;add(k,id);
+    }
     Object.keys(tags).forEach(function(id){if(excluded[id])throw Error("Một tag được chọn cả cần có và loại trừ");});
     var month=fcSelected("m"),year=fcSelected("y");
     if(month||year){if(!month||!year)throw Error("Chọn cả tháng và năm, hoặc bỏ cả hai");add("tf","1");add("m",fcFind(cat,"m",month));add("y",fcFind(cat,"y",year));}else add("tf","0");
@@ -72,12 +97,14 @@ function fcSchema(){
     out.wiki_af_q={title:"Tìm kiếm nâng cao · Từ khóa",mode:"input",default:""};
     var names={status:"Tình trạng",official:"Nguyên sang / Diễn sinh",gender:"Đối tượng",age:"Thời đại",ending:"Kết cục",genre:"Thể loại",tc:"Số chương"};
     Object.keys(names).forEach(function(k){out["wiki_af_"+k]=fcSelect(cat,k,k,names[k]);});
-    ["tag","ntag"].forEach(function(k){
-        var last=0;
-        for(var i=1;i<=FC_LIMIT;i++)if(fcSelected(k+"_"+i))last=i;
-        var count=Math.min(FC_LIMIT,last+1);
-        for(var j=1;j<=count;j++)out["wiki_af_"+k+"_"+j]=fcSelect(cat,k,k+"_"+j,(k==="tag"?"Tag cần có":"Tag loại trừ")+" "+j);
-    });
+    var legacy=fcLegacyTags(),last=0,options=fcSignedOptions(cat);
+    for(var i=1;i<=FC_SIGNED_LIMIT;i++)if(fcSignedValue(i,legacy))last=i;
+    var count=Math.min(FC_SIGNED_LIMIT,last+1);
+    for(var j=1;j<=count;j++){
+        var saved=fcSignedValue(j,legacy),values=options.slice();
+        if(saved&&values.indexOf(saved)<0)values.push(saved);
+        out["wiki_af_signed_tag_"+j]={title:"Tag "+j+" (+ cần có / - loại trừ)",mode:"select",values:values,default:saved||FC_NONE};
+    }
     out.wiki_af_m=fcSelect(cat,"m","m","Tháng");out.wiki_af_y=fcSelect(cat,"y","y","Năm");
     return out;
 }

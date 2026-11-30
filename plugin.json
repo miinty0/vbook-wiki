@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 27,
+    "version": 28,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.11.1 - live WikiCV filter catalog and name selectors",
+    "description": "v0.0.11.2 - unified signed tag filters",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
