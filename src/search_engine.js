@@ -25,7 +25,8 @@ function searchParse(doc,start,d){
 function searchRun(query,page,legacy){
     query=str(query).trim();var p=Math.max(1,parseInt(page,10)||1),start=(p-1)*20,d={query:query,page:p,mode:legacy?"legacy":"alex-compatible"},rows=[];
     if(!query)return {rows:rows,next:"",debug:d};
-    var custom=typeof fcIsCurrent==="function"&&fcIsCurrent(query)?fcBuild(fcLoad(false)):query.charAt(0)==="@"?filterNamed(query):filterUrl(query);
+    var custom=typeof fcIsCurrent==="function"&&fcIsCurrent(query)?fcCurrentUrl():query.charAt(0)==="@"?filterNamed(query):filterInput(query);
+    if(filterExpression(custom))custom=fcTextUrl(fcLoad(false),custom);
     var direct=custom?"":searchLink(query),url=custom?filterPageUrl(custom,start):direct||BASE+"/tim-kiem?"+(legacy?"qs=1&q="+encodeURIComponent(query):"q="+encodeURIComponent(query)+"&qs=1")+"&start="+start;
     if(custom)d.mode="advanced";
     d.url=url;var r=fetch(url,{headers:legacy?readHeaders(url):searchHeaders()});d.http=r.status;d.finalUrl=str(r.url);

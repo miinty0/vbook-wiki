@@ -68,6 +68,31 @@ function fcSignedOptions(cat){
     a.sort(function(a,b){var c=a.slice(1).toLowerCase().localeCompare(b.slice(1).toLowerCase());return c||(a.charAt(0)==="+"?-1:1);});
     return [FC_NONE].concat(a);
 }
+// Signed text uses whitespace before each sign as separator. Multiword labels remain intact.
+function fcTextTags(raw){
+    raw=str(raw).trim();if(!filterExpression(raw))throw Error("Dùng +Tên tag hoặc -Tên tag");
+    var a=raw.split(/\s+(?=[+-])/),out=[];
+    a.forEach(function(x){x=x.trim();if(!/^[+-]\s*\S/.test(x))throw Error("Tag thiếu tên: "+x);out.push(x.charAt(0)+x.slice(1).trim());});
+    return out;
+}
+function fcTextUrl(cat,raw){
+    var a=fcTextTags(raw),pairs=["qs=1"],seen={};
+    a.forEach(function(v){
+        var k=v.charAt(0)==="+"?"tag":"ntag",name=v.slice(1),id=fcFind(cat,k,name),key="$"+id;
+        if(seen[key]&&seen[key]!==k)throw Error("Tag vừa cần có vừa loại trừ: "+name);
+        if(!seen[key]){seen[key]=k;pairs.push(k+"="+encodeURIComponent(id));}
+    });
+    return BASE+"/tim-kiem?"+pairs.join("&")+"&tf=0&q=";
+}
+function fcCurrentUrl(){
+    var raw=filterCurrentText();
+    if(raw)return fcTextUrl(fcLoad(false),raw);
+    var legacy=fcLegacyTags(),has=false;
+    for(var i=1;i<=FC_SIGNED_LIMIT;i++)if(fcSignedValue(i,legacy))has=true;
+    ["status","official","gender","age","ending","genre","tc","m","y","q"].forEach(function(k){if(fcSelected(k))has=true;});
+    if(!has)throw Error("Chưa có bộ lọc hiện tại. Thêm +Xuyên nhanh +Nữ công trong Bộ lọc tìm kiếm tùy chỉnh hoặc nhập trực tiếp vào Search.");
+    return fcBuild(fcLoad(false));
+}
 function fcBuild(cat){
     var pairs=["qs=1"],tags={},excluded={};
     function add(k,v){pairs.push(encodeURIComponent(k)+"="+encodeURIComponent(v));}

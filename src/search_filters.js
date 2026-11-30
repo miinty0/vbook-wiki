@@ -15,16 +15,30 @@ function filterUrl(raw){
     return BASE+"/tim-kiem?"+out.join("&");
 }
 function filterPageUrl(raw,start){var u=filterUrl(raw);if(!u)throw Error("Chỉ hỗ trợ URL /tim-kiem của WikiCV");return u+"&start="+start;}
-function filterRows(){
+function filterExpression(raw){return /^[+-]/.test(str(raw).trim());}
+function filterInput(raw){raw=str(raw).trim();return filterUrl(raw)||(filterExpression(raw)?raw:"");}
+function filterRawRows(){
     var raw=typeof wikiSearchFilters==="undefined"?"[]":str(wikiSearchFilters),a;
     try{a=JSON.parse(raw);}catch(e){throw Error("Danh sách bộ lọc không phải JSON hợp lệ");}
-    if(!Array.isArray(a))throw Error("Bộ lọc phải là danh sách");
-    var rows=[],errors=[],seen={};
+    if(!Array.isArray(a))throw Error("Bộ lọc phải là danh sách");return a;
+}
+function filterCurrentText(){
+    var a=filterRawRows(),out=[];
+    a.forEach(function(x,i){
+        if(typeof x!=="string")throw Error("Bộ lọc dòng "+(i+1)+" không hợp lệ");
+        x=x.trim();if(!x||x.indexOf("|")>=0||filterUrl(x))return;
+        if(!filterExpression(x))throw Error("Dòng "+(i+1)+": dùng +Tên tag hoặc -Tên tag");
+        out.push(x);
+    });
+    return out.join(" ");
+}
+function filterRows(){
+    var a=filterRawRows(),rows=[],errors=[],seen={};
     a.forEach(function(x,i){
         try{
             if(typeof x!=="string")throw Error("Không phải văn bản");
-            var bar=x.indexOf("|"),title=bar<0?"Bộ lọc "+(i+1):x.slice(0,bar).trim(),u=filterUrl(bar<0?x:x.slice(bar+1));
-            if(!title||!u)throw Error("Dùng Tên | URL /tim-kiem của WikiCV");
+            var bar=x.indexOf("|"),title=bar<0?(filterExpression(x)?x.trim():"Bộ lọc "+(i+1)):x.slice(0,bar).trim(),u=filterInput(bar<0?x:x.slice(bar+1));
+            if(!title||!u)throw Error("Dùng +Tên tag -Tên tag, hoặc Tên | URL /tim-kiem");
             var k="$"+title.toLowerCase();if(seen[k])throw Error("Tên trùng");
             seen[k]=true;rows.push({title:title,input:u,script:"advanced_search.js"});
         }catch(e){errors.push("Dòng "+(i+1)+": "+str(e.message||e));}

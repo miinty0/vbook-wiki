@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 28,
+    "version": 29,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.11.2 - unified signed tag filters",
+    "description": "v0.0.11.3 - signed text filters compatible with static settings",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -33,7 +33,7 @@
     },
     "wikiSearchFilters": {
       "title": "Bộ lọc tìm kiếm tùy chỉnh",
-      "subtitle": "Mỗi dòng: Tên | URL tìm kiếm WikiCV. Mở Genre hoặc nhập @tên trong Search.",
+      "subtitle": "Nhập +Xuyên nhanh +Nữ công hoặc -ABO. Có thể đặt tên: Tên | +tag -tag hoặc URL WikiCV. Các dòng không tên gộp vào Bộ lọc hiện tại.",
       "mode": "list",
       "default": "[]"
     }
