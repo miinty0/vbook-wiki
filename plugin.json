@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 29,
+    "version": 30,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.11.3 - signed text filters compatible with static settings",
+    "description": "v0.0.11.4 - manual Run Name Commands",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -48,6 +48,11 @@
       "name": "Refresh Search Filters",
       "description": "Tải lại danh mục tìm kiếm trực tiếp từ WikiCV; không thay đổi name hoặc truyện.",
       "script": "refresh_search_filters.js"
+    },
+    "run_name_commands": {
+      "name": "Run Name Commands",
+      "description": "Chạy lại lệnh name đang chờ trong truyện/chương đang đọc, không cần tải chương mới. Xem log lỗi; không gửi lại POST chưa xác minh.",
+      "script": "run_name_commands.js"
     }
   }
 }

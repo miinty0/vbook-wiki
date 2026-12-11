@@ -136,14 +136,15 @@ function cmdFinish(p,value,id,state,aliasChanged,remove){
     p.status="done";delete p.error;cmdLog(state,"VERIFIED "+op+" "+p.folder+" "+p.cn+" = "+(remove?localValue:value));
     cmdSave(id,state);
 }
-function cmdProcess(rec){
+function cmdProcess(rec,limit){
+    limit=limit||1;
     if(!editSyncEnabled())return;
     var info=localBook.getInfo();if(!info||!info.id)return;
     var id=str(info.id),ctx=bridgeRead(BRIDGE_KEY);if(!ctx||ctx.localId!==id||ctx.bookId!==rec.bookId||ctx.readerMatches!==true)return;
     var state=cmdLoad(id),d=cmdDict(),folder="AUTO";
     var used={},count=0;
     state.sessions.forEach(function(p){
-        used["$"+p.word]=true;
+        if(p.status==="lookup"||p.status==="post-locked"||p.status==="verified-local-pending")used["$"+p.word]=true;
         if(p.bookId!==rec.bookId||p.status==="post-locked"||p.status==="verified-local-pending")return;
         if(p.status!=="lookup")return;
         try{
@@ -165,7 +166,7 @@ function cmdProcess(rec){
             var ch=cmdChoice(p,value);
             if(ch.show){cmdSet(p.word,p.cn);if(aliasChanged)cmdSet(p.display,p.cn);cmdLog(state,"CN "+p.word+" = "+p.cn);return;}
             if(ch.cancel){cmdSet(p.word,p.word);if(aliasChanged)cmdSet(p.display,p.word);p.status="cancelled";cmdLog(state,"CANCEL "+p.word);return;}
-            if(count>=1)return;count++;
+            if(count>=limit)return;count++;
             cmdFinish(p,ch.value,id,state,aliasChanged,ch.remove===true);
         }catch(e){p.error=str(e.message||e);cmdLog(state,"STOP "+p.word+": "+p.error);}
         cmdSave(id,state);
@@ -173,7 +174,7 @@ function cmdProcess(rec){
     d=cmdDict();
     Object.keys(d).forEach(function(word){
         var command=d[word];
-        if((command!=="@name"&&!cmdDirect(command))||count>=1)return;
+        if((command!=="@name"&&!cmdDirect(command))||count>=limit||used["$"+word])return;
         if(state.sessions.some(function(p){return (p.status==="lookup"||p.status==="post-locked"||p.status==="verified-local-pending")&&(p.word===word||(!p.direct&&p.display===word));}))return;
         if(state.sessions.length>=100){
             var retired=-1;for(var i=0;i<state.sessions.length;i++)if(state.sessions[i].status==="done"||state.sessions[i].status==="cancelled"){retired=i;break;}
@@ -202,6 +203,7 @@ function cmdProcess(rec){
         }
         cmdSave(id,state);
     });
+    return count;
 }
 function cmdStatus(unlock){
 try{
