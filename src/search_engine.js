@@ -1,5 +1,5 @@
 // Search-specific parser; leave home/genre list behavior unchanged.
-function searchHeaders(){var h={"User-Agent":"Mozilla/5.0 (Linux; Android 11; sdk_gphone64_x86_64 Build/RSR1.201013.001.A1) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36","Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8","Accept-Language":"vi,en-US;q=0.9,en;q=0.8"};var c=configuredCookie().replace(/^"|"$/g,"");if(c)h.Cookie=c;return h;}
+function searchHeaders(){return readHeaders(BASE+"/tim-kiem");}
 function searchLink(raw){
     raw=str(raw).trim();if(/^\/\/(?:www\.)?wikicv\.org\//i.test(raw))raw="https:"+raw;
     if(/^truyen\//.test(raw))raw="/"+raw;
@@ -25,15 +25,15 @@ function searchParse(doc,start,d){
 function searchRun(query,page,legacy){
     query=str(query).trim();var p=Math.max(1,parseInt(page,10)||1),start=(p-1)*20,d={query:query,page:p,mode:legacy?"legacy":"alex-compatible"},rows=[];
     if(!query)return {rows:rows,next:"",debug:d};
-    var custom=typeof fcIsCurrent==="function"&&fcIsCurrent(query)?fcCurrentUrl():query.charAt(0)==="@"?filterNamed(query):filterInput(query);
+    var custom=typeof fcIsCurrent==="function"&&fcIsCurrent(query)?BASE+"/tim-kiem?qs=1":query.charAt(0)==="@"?filterNamed(query):filterInput(query);
     if(filterExpression(custom))custom=fcTextUrl(fcLoad(false),custom);
     var direct=custom?"":searchLink(query),url=custom?filterPageUrl(custom,start):direct||BASE+"/tim-kiem?"+(legacy?"qs=1&q="+encodeURIComponent(query):"q="+encodeURIComponent(query)+"&qs=1")+"&start="+start;
     if(custom)d.mode="advanced";
-    d.url=url;var r=fetch(url,{headers:legacy?readHeaders(url):searchHeaders()});d.http=r.status;d.finalUrl=str(r.url);
-    if(!r.ok)return {rows:rows,next:"",debug:d,error:"HTTP "+r.status};
+    url=applyStaticFilters(url);d.url=url;var r=fetch(url,{headers:legacy?readHeaders(url):searchHeaders()});d.http=r.status;d.finalUrl=str(r.url);
+    if(!r.ok)return {rows:rows,next:"",debug:d,error:(r.status===401?wikiLoginHint():"HTTP "+r.status+(r.status===403?" · Kiểm tra đăng nhập hoặc giới hạn truy cập.":""))};
     var doc=r.html();
     if(direct){var name=val(doc,".cover-info h2");d.title=val(doc,"title");if(name)rows.push({name:name,link:direct,cover:coverUrl(val(doc,".book-info .cover-wrapper img","data-src")||val(doc,".book-info .cover-wrapper img","src")),description:"",host:BASE});d.valid=rows.length;return {rows:rows,next:"",debug:d};}
-    rows=searchParse(doc,start,d);
+    rows=searchParse(doc,start,d);if(!rows.length&&wikiLoginWall(doc))return {rows:rows,next:"",debug:d,error:wikiLoginHint()};
     if(!rows.length&&/đăng nhập|dang nhap|login|access denied|just a moment/i.test(d.title||""))return {rows:rows,next:"",debug:d,error:"WikiCV yêu cầu đăng nhập hoặc chặn truy cập; kiểm tra cookie"};
     if(d.items>0&&!rows.length)return {rows:rows,next:"",debug:d,error:"Có danh sách truyện nhưng không đọc được kết quả"};
     return {rows:rows,next:d.next&&rows.length?String(p+1):"",debug:d};

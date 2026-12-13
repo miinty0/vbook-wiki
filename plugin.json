@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 30,
+    "version": 31,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.11.4 - manual Run Name Commands",
+    "description": "v0.0.12.0 - static filters and browser-session reading",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -17,14 +17,14 @@
     "chap": "chap.js",
     "home": "home.js",
     "genre": "genre.js",
-    "page": "page.js",
-    "config": "filter_config.js"
+    "page": "page.js"
   },
   "config": {
     "wikicvCookie": {
-      "title": "Cookie WikiCV (chỉ lưu trên thiết bị)",
+      "title": "Cookie WikiCV (tùy chọn; cần cho quản lý name)",
       "mode": "input",
-      "default": ""
+      "default": "",
+      "subtitle": "Để trống để dùng phiên trình duyệt vBook khi đọc/tìm kiếm."
     },
     "editNameSync": {
       "title": "Bật Edit Name sync với Wiki",
@@ -32,10 +32,133 @@
       "default": "true"
     },
     "wikiSearchFilters": {
-      "title": "Bộ lọc tìm kiếm tùy chỉnh",
+      "title": "Bộ lọc lưu sẵn (tùy chọn)",
       "subtitle": "Nhập +Xuyên nhanh +Nữ công hoặc -ABO. Có thể đặt tên: Tên | +tag -tag hoặc URL WikiCV. Các dòng không tên gộp vào Bộ lọc hiện tại.",
       "mode": "list",
       "default": "[]"
+    },
+    "WIKI_SORT": {
+      "title": "Sắp xếp",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Mặc định",
+        "Đọc nhiều nhất",
+        "Rating cao nhất",
+        "Mới nhất"
+      ],
+      "default": "Mặc định"
+    },
+    "WIKI_STATUS": {
+      "title": "Tình trạng",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Tất cả",
+        "Hoàn thành",
+        "Còn tiếp",
+        "Tạm ngưng",
+        "Chưa xác minh"
+      ],
+      "default": "Tất cả"
+    },
+    "WIKI_GENDER": {
+      "title": "Giới tính",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Tất cả",
+        "Ngôn tình",
+        "Nam sinh",
+        "Đam mỹ",
+        "Bách hợp",
+        "Nữ tôn",
+        "Không CP",
+        "Đa nguyên"
+      ],
+      "default": "Tất cả"
+    },
+    "WIKI_OFFICIAL": {
+      "title": "Nguồn gốc",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Tất cả",
+        "Nguyên sang",
+        "Diễn sinh"
+      ],
+      "default": "Tất cả"
+    },
+    "WIKI_LENGTH": {
+      "title": "Số chương",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Tất cả",
+        "1 - 20",
+        "21 - 50",
+        "51 - 100",
+        "101 - 200",
+        "201 - 300",
+        "301 - 500",
+        "501 - 1000",
+        "Trên 1000"
+      ],
+      "default": "Tất cả"
+    },
+    "WIKI_AGE": {
+      "title": "Thời đại",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Tất cả",
+        "Cổ đại",
+        "Cận đại",
+        "Hiện đại",
+        "Tương lai",
+        "Giả tưởng lịch sử"
+      ],
+      "default": "Tất cả"
+    },
+    "WIKI_ENDING": {
+      "title": "Kết thúc",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Tất cả",
+        "HE",
+        "SE",
+        "OE"
+      ],
+      "default": "Tất cả"
+    },
+    "WIKI_GENRE": {
+      "title": "Thể loại",
+      "mode": "select",
+      "format": "single",
+      "values": [
+        "Tất cả",
+        "Huyền huyễn",
+        "Tiên hiệp",
+        "Võ hiệp",
+        "Khoa học viễn tưởng",
+        "Mạt thế",
+        "Sinh tồn",
+        "Tranh bá",
+        "Quân sự",
+        "Quan trường",
+        "Kinh thương",
+        "Xây dựng",
+        "Huyền học",
+        "Trinh thám",
+        "Kinh dị",
+        "Làm ruộng",
+        "Manga anime",
+        "Phim ảnh",
+        "Làm sự nghiệp",
+        "Tình cảm"
+      ],
+      "default": "Tất cả"
     }
   },
   "actions": {
@@ -43,11 +166,6 @@
       "name": "Select Names",
       "description": "Mặc định đọc COMMON + INDIV; kiểm tra quyền ghi của truyện vừa mở. Ưu tiên bộ đã có name, COMMON cho name mới nếu có quyền, nếu không INDIV. Không ghi WikiCV.",
       "script": "select_names.js"
-    },
-    "refresh_search_filters": {
-      "name": "Refresh Search Filters",
-      "description": "Tải lại danh mục tìm kiếm trực tiếp từ WikiCV; không thay đổi name hoặc truyện.",
-      "script": "refresh_search_filters.js"
     },
     "run_name_commands": {
       "name": "Run Name Commands",
