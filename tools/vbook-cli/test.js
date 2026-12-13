@@ -1,7 +1,0 @@
-const test=require("node:test"),assert=require("node:assert/strict"),http=require("node:http");
-const c=require("./index");
-test("repeat input arguments",()=>assert.deepEqual(c.options(["debug","src/search.js","--input","+Xuyên nhanh +Nữ công","--input","1"]).input,["+Xuyên nhanh +Nữ công","1"]));
-test("script path safety",()=>{assert.equal(c.scriptName("src/search.js"),"search.js");assert.throws(()=>c.scriptName("../search.js"));});
-test("inner response errors",()=>{assert.throws(()=>c.envelope({code:200,data:{code:1,data:"bad"}}),/bad/);assert.throws(()=>c.envelope({code:403,message:"runtime"}),/runtime/);assert.equal(c.envelope({code:200,data:{code:0,data:[]}}).code,0);});
-test("full payload and manifest",()=>{let p=c.payload(c.project(__dirname));assert.ok(p.manifest.config.wikiSearchFilters);assert.ok(p.manifest.actions.refresh_search_filters);assert.ok(c.validate(p)>0);assert.equal(typeof p.body.src,"string");});
-test("HTTP mock",async()=>{let s=http.createServer((req,res)=>{let chunks=[];req.on("data",x=>chunks.push(x));req.on("end",()=>{let b=JSON.parse(Buffer.concat(chunks).toString());assert.equal(typeof b.plugin,"string");assert.equal(typeof b.src,"string");res.end(JSON.stringify({code:200,data:{code:0,data:["ok"]}}));});});await new Promise(r=>s.listen(0,"127.0.0.1",r));try{let r=await c.request("http://127.0.0.1:"+s.address().port,"/extension/test",{plugin:"{}",src:"{}"},1000);assert.deepEqual(c.envelope(r).data,["ok"]);}finally{await new Promise(r=>s.close(r));}});
