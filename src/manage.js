@@ -16,6 +16,11 @@ return {rows:rows,canEdit:folder==="COMMON"?yes(d.is_admin):yes(d.is_indiv)};
 }
 function matches(s,cn){return s.rows.filter(function(x){return x.cn===cn;});}
 function checkedName(id,cn,vi,lt,h,extra){var q={bookId:id,nameCn:cn,nameVi:vi,listType:lt};if(extra){q.chapterId=extra.chapterId;q.nameCnStartIndex=extra.start;q.nameCnEndIndex=extra.end;}return getJson("/name/check",q,h);}
+// A known Chinese key can be checked in a chapter without any alignment offsets.
+function checkedChapterName(id,chapterId,cn,lt,h){
+    if(!cn||!/^[a-f0-9]{24}$/i.test(id)||!/^[a-f0-9]{24}$/i.test(chapterId))throw Error("Thiếu chữ Hán hoặc ID truyện/chương");
+    return checkedName(id,cn,"",lt,h,{chapterId:chapterId,start:-1,end:-1});
+}
 function runName(mode){
 var attempted=false;
 try{
@@ -25,6 +30,7 @@ if(!url){var info=localBook.getInfo();if(info)url=str(info.path);}
 if(!url)throw Error("Nhập URL truyện hoặc chương");url=urlOf(url);
 var folder=typeof nameFolder==="undefined"?"COMMON":str(nameFolder).trim().toUpperCase();if(folder!=="COMMON"&&folder!=="INDIV")throw Error("Bộ name phải là COMMON hoặc INDIV");
 var cn=typeof nameCn==="undefined"?"":str(nameCn).trim(),vi=typeof nameVi==="undefined"?"":str(nameVi).trim(),old=typeof expectedVi==="undefined"?"":str(expectedVi).trim(),word=typeof probeText==="undefined"?"":str(probeText).trim();
+var knownCn=!!cn;
 if((mode==="add"||mode==="edit")&&!vi)throw Error("Nhập name tiếng Việt mới");
 if((mode==="edit"||mode==="delete")&&!old)throw Error("Nhập name tiếng Việt hiện tại để tránh sửa nhầm");
 if(mode==="delete"&&(typeof confirmDelete==="undefined"||str(confirmDelete).trim()!=="DELETE"))throw Error("Nhập DELETE để xác nhận");
@@ -51,7 +57,8 @@ var keys={};for(var i=0;i<rr.length;i++){if(!rr[i].exact)throw Error("Vùng ch�
 var choices=Object.keys(keys);Log.log("CN candidates: "+JSON.stringify(choices));if(choices.length!==1)throw Error("Nhiều chữ Hán; nhập đúng chữ Hán");cn=choices[0];
 }
 var hits=matches(s,cn);if(hits.length>1)throw Error("Trùng chữ Hán trong bộ name; dừng");
-var check=checkedName(id,cn,hits.length?hits[0].vi:vi,lt,h);
+var chapterId=variable(raw,"chapterId");
+var check=knownCn&&/^[a-f0-9]{24}$/i.test(chapterId)?checkedChapterName(id,chapterId,cn,lt,h):checkedName(id,cn,hits.length?hits[0].vi:vi,lt,h);
 if(check.name_cn!==cn)throw Error("API trả chữ Hán khác");
 Log.log("Lookup: "+JSON.stringify({cn:cn,cv:check.name_cv,py:check.name_py,exists:check.exists,current:hits.length?hits[0].vi:null}));
 if(mode==="preview")return Response.success("Tra cứu xong; xem log");

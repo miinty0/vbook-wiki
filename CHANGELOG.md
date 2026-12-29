@@ -21,3 +21,8 @@
 ## 0.0.7
 - General Add/Edit/Delete and read-only preview, COMMON/INDIV, old value and delete confirmation gates, independent verification.
 - Restore home, genre, listing, search, detail, page and TOC routes based on observed Alex extension contracts; explicit HTML GET requests.
+
+
+## 0.0.12.1
+- Allow chapter-scoped name/check with a known Chinese key and indexes -1/-1; skip text alignment for Chinese keys or explicit `@name 中文` lookups.
+- Keep Vietnamese-only lookup on the existing alignment path; retain folder selection, POST locks and verification.

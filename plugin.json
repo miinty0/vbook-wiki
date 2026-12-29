@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 31,
+    "version": 32,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.12.0 - static filters and browser-session reading",
+    "description": "v0.0.12.1 - direct Chinese name lookup without alignment",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"

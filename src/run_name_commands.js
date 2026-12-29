@@ -21,7 +21,7 @@ try{
     if(!ctx||ctx.localId!==str(info.id)||ctx.readerMatches!==true||ctx.url!==url)throw Error("Ngữ cảnh chương không khớp; dừng");
     var before=cmdLoad(str(info.id)),start=Date.now();
     var n=cmdProcess(rec,20);
-    var state=cmdLoad(str(info.id)),d=cmdDict(),pending=Object.keys(d).filter(function(k){return d[k]==="@name"||cmdDirect(d[k]);}).length;
+    var state=cmdLoad(str(info.id)),d=cmdDict(),pending=Object.keys(d).filter(function(k){return cmdLookup(d[k])||cmdDirect(d[k]);}).length;
     state.log.filter(function(x){return x.at>=start;}).forEach(function(x){Log.log(x.message);});
     var locked=state.sessions.filter(function(x){return x.status==="post-locked"||x.status==="verified-local-pending";});
     locked.forEach(function(x){Log.log("LOCKED "+x.word+" | "+x.status+" | "+str(x.error));});

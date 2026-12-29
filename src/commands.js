@@ -47,26 +47,41 @@ function cmdChooseFolder(policy,cn,word,remove){
     if(existing.length>1)throw Error("Name khác nhau ở hai bộ; dừng tránh sửa nhầm");
     return eligible[0];
 }
+// Chinese dictionary keys, or an explicit @name <Chinese>, require no alignment.
+function cmdHasHan(v){return /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(v);}
+function cmdLookup(v){return v==="@name"||typeof v==="string"&&/^@name\s+\S/.test(v)&&cmdHasHan(v.slice(5));}
 function cmdResolve(word,ctx,folder,state,command){
     // Use the reader candidate, not an arbitrary prefetched chapter.
     var url=ctx.readerCandidate;if(!url||url!==ctx.url||ctx.readerMatches!==true)throw Error("Tải lại đúng chương đang đọc (không dùng chương preload)");
-    var c=readerCookie(url,configuredCookie()),token=editKey(url),raw=str(request(url,{},token,url,c).text()),mapped=mappingPage(url,raw,token,c);
-    var rec=chapterRecord({text:function(){return mapped.raw;}},url);
+    var explicit=/^@name\s+([\s\S]+)$/.exec(command),cn=explicit?explicit[1].trim():(cmdHasHan(word)?word.trim():"");
+    var c=readerCookie(url,configuredCookie()),token=editKey(url),raw=str(request(url,{},token,url,c).text()),rec,x;
+    if(cn){
+        // The server accepts -1/-1 when nameCn is supplied. Do not activate mapping.
+        token=discoverEditKey(raw)||token;
+        rec={bookId:variable(raw,"bookId")||val(Html.parse(raw),"#bookId","value"),chapterId:variable(raw,"chapterId")};
+    }else{
+        var mapped=mappingPage(url,raw,token,c);token=mapped.token;
+        rec=chapterRecord({text:function(){return mapped.raw;}},url);
+    }
     if(rec.bookId!==ctx.bookId||rec.chapterId!==ctx.chapterId)throw Error("ID chương/truyện thay đổi");
-    var diag=mappingDiagnostics(rec,word);
-    state.mappingDebug=state.mappingDebug||[];
-    state.mappingDebug=state.mappingDebug.filter(function(x){return x.word!==word;});
-    diag.at=Date.now();diag.folder=folder;
-    state.mappingDebug.push(diag);state.mappingDebug=state.mappingDebug.slice(-5);
-    cmdLog(state,"MAPPING "+word+": align="+diag.alignmentCount+" | textLength="+diag.textLength+" | occurrences="+diag.total+" | exact="+diag.occurrences.filter(function(x){return x.exact;}).length);
-    var x=firstExactNameRange(rec,word);
-    if(!x)throw Error("Không có vị trí mapping khớp chính xác; xem MAPPING DEBUG");
-    cmdLog(state,"SELECTED MAPPING "+word+": "+JSON.stringify(x));
-    var policy=cmdFolderPolicy(rec.bookId,url,mapped.token),initial=policy.COMMON.canEdit?"COMMON":"INDIV";
+    if(!cn){
+        var diag=mappingDiagnostics(rec,word);
+        state.mappingDebug=state.mappingDebug||[];
+        state.mappingDebug=state.mappingDebug.filter(function(x){return x.word!==word;});
+        diag.at=Date.now();diag.folder=folder;
+        state.mappingDebug.push(diag);state.mappingDebug=state.mappingDebug.slice(-5);
+        cmdLog(state,"MAPPING "+word+": align="+diag.alignmentCount+" | textLength="+diag.textLength+" | occurrences="+diag.total+" | exact="+diag.occurrences.filter(function(x){return x.exact;}).length);
+        x=firstExactNameRange(rec,word);
+        if(!x)throw Error("Không có vị trí mapping khớp chính xác; xem MAPPING DEBUG");
+        cmdLog(state,"SELECTED MAPPING "+word+": "+JSON.stringify(x));
+    }
+    var policy=cmdFolderPolicy(rec.bookId,url,token),initial=policy.COMMON.canEdit?"COMMON":"INDIV";
     if(command!=="@cn"&&!policy.COMMON.canEdit&&!policy.INDIV.canEdit)throw Error("Không có quyền ghi COMMON hoặc INDIV");
-    var lt=initial==="INDIV"?"3":"1",h=targetHeaders(rec.bookId,initial,url);h.Cookie=withEditCookie(c,mapped.token);
-    var result=checkedName(rec.bookId,"",x.vi,lt,h,{chapterId:rec.chapterId,start:x.start,end:x.end});
+    var lt=initial==="INDIV"?"3":"1",h=targetHeaders(rec.bookId,initial,url);h.Cookie=withEditCookie(cn?h.Cookie:c,token);
+    var result=cn?checkedChapterName(rec.bookId,rec.chapterId,cn,lt,h):checkedName(rec.bookId,"",x.vi,lt,h,{chapterId:rec.chapterId,start:x.start,end:x.end});
     if(!result.name_cn)throw Error("Thiếu chữ Hán");
+    if(cn&&result.name_cn!==cn)throw Error("API trả chữ Hán khác");
+    if(cn)cmdLog(state,"DIRECT CN "+cn+" | chapterId="+rec.chapterId+" | indexes=-1,-1");
     cmdLog(state,"CN "+word+": "+result.name_cn);
     // Literal @add and @cn do not depend on the presence of suggestion groups.
     var needsGroups=command!=="@cn"&&command!=="@delete"&&!/^@add\s+\S/.test(command||"");
@@ -78,7 +93,7 @@ function cmdResolve(word,ctx,folder,state,command){
         hits=matches(policy[folder],result.name_cn);
         cmdLog(state,"AUTO TARGET "+folder+" | COMMON="+policy.COMMON.canEdit+" | INDIV="+policy.INDIV.canEdit);
     }
-    return {word:word,cn:result.name_cn,groups:groups,display:groups?cmdDisplay(result.name_cn,groups):"",url:url,bookId:rec.bookId,chapterId:rec.chapterId,folder:folder,expected:hits,created:Date.now(),status:"lookup",token:mapped.token,numbering:2};
+    return {word:word,cn:result.name_cn,groups:groups,display:groups?cmdDisplay(result.name_cn,groups):"",url:url,bookId:rec.bookId,chapterId:rec.chapterId,folder:folder,expected:hits,created:Date.now(),status:"lookup",token:token,numbering:2,directCn:!!cn,lookupCommand:cmdLookup(command)?command:null};
 }
 function cmdDirect(v){
     return typeof v==="string"&&(/^@(?:s[1-9]\d*|(?:hv|vi)(?:0|[1-9]\d*))$/.test(v)||/^@add\s+\S/.test(v)||v==="@cn"||v==="@delete");
@@ -110,7 +125,7 @@ function cmdCommit(p,vi,id,state,remove){
         if(hits[0].vi.trim().toLowerCase()!==p.word.trim().toLowerCase())throw Error("Name đang đọc không khớp name hiện tại trong "+p.folder+": "+hits[0].vi);
         vi=hits[0].vi;
     }else if(hits.length&&hits[0].vi===vi)return "unchanged";
-    var a=checkedName(p.bookId,p.cn,hits.length?hits[0].vi:vi,lt,h);
+    var a=p.directCn?checkedChapterName(p.bookId,p.chapterId,p.cn,lt,h):checkedName(p.bookId,p.cn,hits.length?hits[0].vi:vi,lt,h);
     if(a.name_cn!==p.cn||!a.name_cv||!a.name_py)throw Error("name/check thiếu dữ liệu hoặc khác CN");
     if(hits.length?(!yes(a.exists)||(hits[0].lt&&hits[0].lt!==lt)):!(a.exists===false||a.exists===0))throw Error("Trạng thái name/check không khớp bộ đích");
     var other=p.folder==="COMMON"?"INDIV":"COMMON",oh=targetHeaders(p.bookId,other,p.url);oh.Cookie=withEditCookie(oh.Cookie,p.token);
@@ -154,7 +169,7 @@ function cmdProcess(rec,limit){
             if(p.direct&&original!==p.directCommand){p.status="cancelled";cmdLog(state,"DIRECT cancelled: "+p.word+" (command changed)");cmdSave(id,state);return;}
             // Accept the exact original key or an exact full displayed string; never partial matches.
             var aliasChanged=typeof alias==="string"&&alias!==p.display;
-            var originalChanged=typeof original==="string"&&original!==p.display&&original!=="@name"&&original!==p.cn;
+            var originalChanged=typeof original==="string"&&original!==p.display&&original!=="@name"&&original!==p.lookupCommand&&original!==p.cn;
             if(aliasChanged&&originalChanged&&alias!==original)throw Error("Hai lựa chọn khác nhau; dừng");
             var value=aliasChanged?alias:originalChanged?original:null;
             if(value===null)return;
@@ -174,7 +189,7 @@ function cmdProcess(rec,limit){
     d=cmdDict();
     Object.keys(d).forEach(function(word){
         var command=d[word];
-        if((command!=="@name"&&!cmdDirect(command))||count>=limit||used["$"+word])return;
+        if((!cmdLookup(command)&&!cmdDirect(command))||count>=limit||used["$"+word])return;
         if(state.sessions.some(function(p){return (p.status==="lookup"||p.status==="post-locked"||p.status==="verified-local-pending")&&(p.word===word||(!p.direct&&p.display===word));}))return;
         if(state.sessions.length>=100){
             var retired=-1;for(var i=0;i<state.sessions.length;i++)if(state.sessions[i].status==="done"||state.sessions[i].status==="cancelled"){retired=i;break;}
@@ -186,7 +201,7 @@ function cmdProcess(rec,limit){
         try{
             p=cmdResolve(word,ctx,folder,state,command);
             if(command==="@cn"){cmdSet(word,p.cn);cmdLog(state,"CN "+word+" = "+p.cn);cmdSave(id,state);return;}
-            if(command==="@name"){
+            if(cmdLookup(command)){
                 if(state.sessions.some(function(x){return x.status==="lookup"&&!x.direct&&x.display===p.display&&x.word!==word;}))throw Error("Chuỗi gợi ý trùng với phiên khác");
                 state.sessions.push(p);cmdSave(id,state);
                 cmdSet(word,p.display);cmdLog(state,"LOOKUP "+word+": "+p.display);
