@@ -3,11 +3,13 @@ load("alignment.js");
 load("bridge.js");
 load("manage.js");
 load("commands.js");
+load("global_name_commands.js");
 function execute(){
 try{
     if(!editSyncEnabled())throw Error("Bật Edit Name sync trước");
-    var info=localBook.getInfo();
-    if(!info||!info.id)throw Error("Mở settings từ truyện đang đọc, không dùng settings extension toàn cục");
+    var info=null;
+    try{if(typeof localBook!=="undefined"&&localBook)info=localBook.getInfo();}catch(e){}
+    if(!info||!info.id)return globalNameRun();
     var toc=localBook.getTableOfContent()||[],idx=Number(info.lastReadChapterIndex),ch=null;
     if(info.lastReadChapterIndex==null||!isFinite(idx)||idx<0)throw Error("Chưa xác định chương đang đọc");
     for(var i=0;i<toc.length;i++)if(toc[i].position!=null&&Number(toc[i].position)===idx&&toc[i].path){ch=toc[i];break;}

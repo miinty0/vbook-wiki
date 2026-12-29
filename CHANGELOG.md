@@ -26,3 +26,8 @@
 ## 0.0.12.1
 - Allow chapter-scoped name/check with a known Chinese key and indexes -1/-1; skip text alignment for Chinese keys or explicit `@name 中文` lookups.
 - Keep Vietnamese-only lookup on the existing alignment path; retain folder selection, POST locks and verification.
+
+## 0.0.12.2
+- Run Name Commands supports global extension settings via an explicit Name Command field and the last confirmed reader chapter.
+- Global lookup and selection sessions are isolated from native dictionary processing, require the same chapter before writes, and retain COMMON/INDIV verification and uncertain-POST locks.
+- Never execute stale native_watch snapshots; global settings do not read or write the native dictionary.

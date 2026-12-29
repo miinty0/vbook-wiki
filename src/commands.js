@@ -159,6 +159,7 @@ function cmdProcess(rec,limit){
     var state=cmdLoad(id),d=cmdDict(),folder="AUTO";
     var used={},count=0;
     state.sessions.forEach(function(p){
+        if(p.global===true)return; // Settings sessions never run against the native dictionary.
         if(p.status==="lookup"||p.status==="post-locked"||p.status==="verified-local-pending")used["$"+p.word]=true;
         if(p.bookId!==rec.bookId||p.status==="post-locked"||p.status==="verified-local-pending")return;
         if(p.status!=="lookup")return;
@@ -190,7 +191,7 @@ function cmdProcess(rec,limit){
     Object.keys(d).forEach(function(word){
         var command=d[word];
         if((!cmdLookup(command)&&!cmdDirect(command))||count>=limit||used["$"+word])return;
-        if(state.sessions.some(function(p){return (p.status==="lookup"||p.status==="post-locked"||p.status==="verified-local-pending")&&(p.word===word||(!p.direct&&p.display===word));}))return;
+        if(state.sessions.some(function(p){return p.global!==true&&(p.status==="lookup"||p.status==="post-locked"||p.status==="verified-local-pending")&&(p.word===word||(!p.direct&&p.display===word));}))return;
         if(state.sessions.length>=100){
             var retired=-1;for(var i=0;i<state.sessions.length;i++)if(state.sessions[i].status==="done"||state.sessions[i].status==="cancelled"){retired=i;break;}
             if(retired<0){cmdLog(state,"Quá 100 phiên đang chờ hoặc bị khóa");return;}
@@ -202,7 +203,7 @@ function cmdProcess(rec,limit){
             p=cmdResolve(word,ctx,folder,state,command);
             if(command==="@cn"){cmdSet(word,p.cn);cmdLog(state,"CN "+word+" = "+p.cn);cmdSave(id,state);return;}
             if(cmdLookup(command)){
-                if(state.sessions.some(function(x){return x.status==="lookup"&&!x.direct&&x.display===p.display&&x.word!==word;}))throw Error("Chuỗi gợi ý trùng với phiên khác");
+                if(state.sessions.some(function(x){return x.global!==true&&x.status==="lookup"&&!x.direct&&x.display===p.display&&x.word!==word;}))throw Error("Chuỗi gợi ý trùng với phiên khác");
                 state.sessions.push(p);cmdSave(id,state);
                 cmdSet(word,p.display);cmdLog(state,"LOOKUP "+word+": "+p.display);
             }else{
@@ -225,7 +226,7 @@ try{
     var ctx=bridgeRead(BRIDGE_KEY);if(!ctx||!ctx.localId)throw Error("Tải chương mới trước");
     var id=ctx.localId,state=cmdLoad(id);
     if(unlock){
-        var word=typeof commandReviewWord==="undefined"?"":str(commandReviewWord).trim(),a=state.sessions.filter(function(p){return p.word===word&&(p.status==="post-locked"||p.status==="verified-local-pending");});
+        var word=typeof commandReviewWord==="undefined"?"":str(commandReviewWord).trim(),a=state.sessions.filter(function(p){return p.global!==true&&p.word===word&&(p.status==="post-locked"||p.status==="verified-local-pending");});
         if(a.length!==1)throw Error("Nhập đúng một từ gốc của phiên bị khóa");
         var p=a[0];if(p.status==="verified-local-pending")throw Error("POST đã verify; chỉ cần sửa từ local thủ công thành "+p.final);
         // Do not change expected target or retry automatically. Explicit review is required.

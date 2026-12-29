@@ -2,10 +2,10 @@
   "metadata": {
     "name": "WikiCV Plus Experimental",
     "author": "miinty0",
-    "version": 32,
+    "version": 33,
     "source": "https://wikicv.org",
     "regexp": "https?://(?:www\\.)?wikicv\\.org/truyen/[^/]+(?:/[^/]*)?/?",
-    "description": "v0.0.12.1 - direct Chinese name lookup without alignment",
+    "description": "v0.0.12.2 - name commands from extension settings",
     "locale": "vi_VN",
     "type": "novel",
     "language": "javascript"
@@ -30,6 +30,12 @@
       "title": "Bật Edit Name sync với Wiki",
       "mode": "toggle",
       "default": "true"
+    },
+    "globalNameCommand": {
+      "title": "Name Command (settings extension)",
+      "mode": "input",
+      "default": "",
+      "subtitle": "Nhập 家长会 | @name rồi bấm Run Name Commands; chọn bằng 家长会 | @s1. Chương đã lưu; không sửa từ điển Riêng."
     },
     "wikiSearchFilters": {
       "title": "Bộ lọc lưu sẵn (tùy chọn)",
@@ -169,7 +175,7 @@
     },
     "run_name_commands": {
       "name": "Run Name Commands",
-      "description": "Chạy lại lệnh name đang chờ trong truyện/chương đang đọc, không cần tải chương mới. Xem log lỗi; không gửi lại POST chưa xác minh.",
+      "description": "Từ settings extension: dùng ô Name Command, dựa vào chương đọc đã xác nhận. Tra trước, chọn sau; không đọc bản sao từ điển Riêng. Nếu có localBook, chạy các lệnh Riêng như trước.",
       "script": "run_name_commands.js"
     }
   }
